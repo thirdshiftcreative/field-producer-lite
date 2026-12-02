@@ -2,25 +2,30 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0d0d0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Field Producer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <title>Field Producer Lite</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
 <style>
 /* VOICE work tool, used one-handed in a dark room while running a camera
    IDEA a field logger: a camera's record screen crossed with a producer's clipboard
    PICTURE the live logging screen itself: big clock, current question, four huge colour-coded marker pads
-   COLOUR near-black ground, warm off-white ink, Premiere's marker colours as the working colours, third shift yellow for Start
-   TYPE system UI for speed and offline; Fraunces lowercase wordmark as the third shift sprinkle
-   LAYOUT iPhone portrait first: one column, live screen fills the viewport; wider screens just stretch to 560px */
-:root{color-scheme:dark;--bg:#0d0d0c;--pan:#171715;--pan2:#20201d;--line:#2c2c28;--ink:#f1efe9;--mut:#9b988f;--acc:#f2c01e;--red:#e5484d}
+   COLOUR near-black everywhere (status bar included), warm off-white ink, Premiere's marker colours as working colours, yellow only for Start
+   TYPE system UI; system serif lowercase wordmark as the third shift sprinkle (works offline)
+   LAYOUT iPhone portrait first: one column, live screen fills the viewport; wider screens stretch to 560px */
+:root{color-scheme:dark;--bg:#0d0d0c;--pan:#171715;--pan2:#20201d;--line:#2c2c28;--ink:#f1efe9;--mut:#9b988f;--acc:#f2c01e;--red:#e5484d;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+html,body{height:100%;margin:0;background:var(--bg)}
+body{color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
 #app{height:100%;max-width:560px;margin:0 auto}
 .dim #app,.dim #lock{filter:brightness(.45)}
-.view{min-height:100%;padding:16px max(16px,4vw) 32px}
+.view{min-height:100%;padding:calc(16px + var(--st)) max(16px,4vw) calc(32px + var(--sb))}
 .view[hidden]{display:none}
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:var(--pan2);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -33,7 +38,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
 h1{font-size:32px;line-height:1.05;letter-spacing:-.02em;margin:6px 0 4px}
 h2{font-size:20px;margin:28px 0 10px}
 small,.mut{color:var(--mut);font-size:14px}
-.wm{font-family:Fraunces,Georgia,"Times New Roman",serif;font-weight:600;font-size:30px;letter-spacing:-.02em;line-height:1}
+.wm{font-family:ui-serif,"New York",Georgia,"Times New Roman",serif;font-weight:700;font-size:30px;letter-spacing:-.02em;line-height:1}
 .wm i{color:var(--acc);font-style:normal}
 .hd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:22px}
 .go{width:100%;min-height:64px;background:var(--acc);color:#14120a;border:0;font-weight:700;font-size:19px;border-radius:14px}
@@ -47,32 +52,47 @@ small,.mut{color:var(--mut);font-size:14px}
 .badge{font-size:12px;padding:3px 8px;border-radius:99px;background:var(--pan);border:1px solid var(--line);white-space:nowrap;color:var(--mut)}
 .badge.warn{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 50%,transparent)}
 .badge.live{color:#fff;background:var(--red);border-color:var(--red)}
-.warnbox{border:1px solid color-mix(in srgb,var(--acc) 50%,transparent);color:var(--acc);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+.warnbox{border:1px solid color-mix(in srgb,var(--acc) 50%,transparent);color:var(--acc);border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
 .top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .top button{min-height:40px}
 .chk{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--ink);font-size:16px}
-.chk input{width:22px;height:22px}
+.chk input{width:22px;height:22px;flex:none}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chip{border:2px solid var(--c);background:color-mix(in srgb,var(--c) 18%,var(--bg));border-radius:12px;min-height:48px;font-weight:600;text-align:left;display:flex;justify-content:space-between;align-items:center}
+.chip small{font-weight:400}
+.sw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+.sw button{background:var(--c);min-height:48px;border:3px solid transparent}
+.sw button.on{border-color:var(--ink)}
 .typ{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;margin-bottom:8px}
+.audiobox{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:4px 14px 12px;margin-top:14px}
+.meter{height:8px;border-radius:4px;background:var(--pan2);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;width:0;background:#3fc35d;transition:width .08s}
 /* live */
 #live[hidden]{display:none}
-#live{height:100%;display:flex;flex-direction:column;gap:10px;padding-top:12px;padding-bottom:14px}
+#live{height:100%;display:flex;flex-direction:column;gap:10px;padding-top:calc(12px + var(--st));padding-bottom:calc(14px + var(--sb))}
 .lv-top{display:flex;align-items:center;gap:10px}
-.rec{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--red)}
+.rec{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:12px;font-weight:700;color:var(--red)}
+.rec span{display:flex;align-items:center;gap:6px}
 .rec i{width:10px;height:10px;border-radius:50%;background:var(--red);animation:blink 1.6s infinite}
 @keyframes blink{50%{opacity:.25}}
-.clk{flex:1;white-space:nowrap;font-size:clamp(34px,10.5vw,54px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
+.micst{color:#3fc35d;font-size:12px;display:flex;align-items:center;gap:5px}
+.micst .meter{width:34px;height:6px;margin:0}
+.micst.off{color:#ff8a8d}
+.clk{flex:1;white-space:nowrap;font-size:clamp(30px,9.2vw,52px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
 .lv-tools{display:flex;gap:6px}
 .lv-tools button{min-height:40px;padding:0 10px;font-size:14px}
-.last{display:flex;align-items:center;gap:8px;min-height:48px;background:var(--pan);border:1px solid var(--line);border-left:6px solid var(--lc,var(--line));border-radius:12px;padding:4px 4px 4px 12px;font-weight:600;font-variant-numeric:tabular-nums;transition:opacity .6s}
-.last span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.last.old{opacity:.55}
-.last button{min-height:40px}
+.lv-tools button.on{border-color:var(--acc);color:var(--acc)}
 .lv-sub{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
+.audwarn{width:100%;min-height:44px;border-color:var(--red);color:#ff8a8d;background:color-mix(in srgb,var(--red) 14%,var(--bg))}
 .qbar{display:flex;gap:8px}
 .qtxt{flex:1;text-align:left;padding:8px 12px;min-height:56px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .qtxt small{display:block;font-size:12px;margin-bottom:2px}
 .qnext{width:56px;font-size:26px;padding:0}
-.grid{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px;min-height:240px}
+.last{display:flex;align-items:center;gap:8px;min-height:48px;background:var(--pan);border:1px solid var(--line);border-left:6px solid var(--lc,var(--line));border-radius:12px;padding:4px 4px 4px 12px;font-weight:600;font-variant-numeric:tabular-nums;transition:opacity .6s}
+.last span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.last.old{opacity:.55}
+.last button{min-height:40px}
+.grid{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px;min-height:220px}
 .mk{position:relative;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 20%,var(--bg));border-radius:18px;font-size:20px;font-weight:700;line-height:1.15;padding:10px;display:flex;align-items:center;justify-content:center;text-align:center}
 .mk b{position:absolute;right:10px;bottom:8px;font-size:14px;font-weight:600;color:var(--c);font-variant-numeric:tabular-nums}
 .mk:active{background:color-mix(in srgb,var(--c) 45%,var(--bg))}
@@ -85,9 +105,11 @@ small,.mut{color:var(--mut);font-size:14px}
 .hold::after{content:"";position:absolute;inset:0 auto 0 0;width:0;background:rgba(255,255,255,.2)}
 .hold.holding::after{width:100%;transition:width var(--hold,900ms) linear}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:30}
-#toast{position:fixed;left:50%;top:10px;transform:translateX(-50%);width:min(528px,calc(100% - 24px));display:flex;align-items:center;gap:10px;background:#262622;border:1px solid var(--line);border-left:6px solid var(--tc,var(--acc));border-radius:12px;padding:6px 6px 6px 12px;z-index:40;font-weight:600;font-variant-numeric:tabular-nums}
-#toast[hidden]{display:none}
-#toast span{flex:1}
+#toast,#upd{position:fixed;left:50%;transform:translateX(-50%);width:min(528px,calc(100% - 24px));display:flex;align-items:center;gap:10px;background:#262622;border:1px solid var(--line);border-left:6px solid var(--tc,var(--acc));border-radius:12px;padding:6px 6px 6px 12px;z-index:40;font-weight:600}
+#toast{top:calc(10px + var(--st))}
+#upd{bottom:calc(12px + var(--sb));min-height:52px}
+#toast[hidden],#upd[hidden]{display:none}
+#toast span,#upd span{flex:1}
 #lock{position:fixed;inset:0;background:#000;z-index:50;display:flex;align-items:center;justify-content:center;touch-action:none}
 #lock[hidden]{display:none}
 .lk{text-align:center;color:#6d6b65}
@@ -96,15 +118,15 @@ small,.mut{color:var(--mut);font-size:14px}
 /* sheet */
 #back{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;display:flex;align-items:flex-end;justify-content:center}
 #back[hidden]{display:none}
-#sheet{width:min(560px,100%);max-height:88%;overflow:auto;background:var(--pan);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;padding:18px 16px 24px}
+#sheet{width:min(560px,100%);max-height:88%;overflow:auto;background:var(--pan);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;padding:18px 16px calc(24px + var(--sb))}
 #sheet h3{margin:0 0 8px;font-size:20px}
 .ql{display:grid;gap:6px;margin:10px 0}
 .ql button{text-align:left;padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
 .ql button.on{border-color:var(--acc)}
 .ql .n{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
-.chips{display:flex;gap:8px;margin:10px 0}
-.chips button.on{border-color:var(--acc);color:var(--acc)}
-/* review timeline */
+.tabs{display:flex;gap:8px;margin:10px 0}
+.tabs button.on{border-color:var(--acc);color:var(--acc)}
+/* review */
 .tl{display:grid;gap:6px}
 .it{display:grid;grid-template-columns:12px auto minmax(0,1fr) 40px;gap:8px 10px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 12px}
 .it .dot{width:12px;height:12px;border-radius:50%;background:var(--c)}
@@ -114,7 +136,8 @@ small,.mut{color:var(--mut);font-size:14px}
 .it .note{grid-column:2/4;padding:8px 10px}
 .it .ttl{font-weight:600}
 .exp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.hide{display:none!important}
+.exp .wide{grid-column:1/-1}
+.exp .all{background:var(--acc);color:#14120a;border:0;font-weight:700;min-height:52px}
 @media (prefers-reduced-motion:reduce){.rec i{animation:none}.hold.holding::after{transition:none;width:100%}}
 </style>
 </head>
@@ -125,38 +148,43 @@ small,.mut{color:var(--mut);font-size:14px}
   <section class="view" id="live" hidden></section>
   <section class="view" id="review" hidden></section>
   <section class="view" id="settings" hidden></section>
-  <section class="view" id="project" hidden></section>
 </div>
 <div id="flash"></div>
-<div id="toast" hidden><span id="toastTxt"></span><button data-act="undo" id="toastUndo">Undo</button></div>
+<div id="toast" hidden><span id="toastTxt"></span></div>
+<div id="upd" hidden><span>Update ready</span><button data-act="update">Tap to refresh</button></div>
 <div id="lock" hidden><div class="lk"><div>Locked</div><div class="clk" id="lkclk">00:00:00</div><button id="unlockBtn" class="hold">Hold to unlock</button></div></div>
 <div id="back" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <script>
 {
+const VERSION='0.1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
 const PCOL={Green:'#3fc35d',Red:'#e5484d',Purple:'#a463e0',Orange:'#f0903a',Yellow:'#f0cc3a',White:'#e6e4de',Blue:'#4a82ea',Cyan:'#35c2d6'};
+const PICK=['Green','Blue','Purple','Orange','White'];
 const DEF_TYPES=[{id:'sb',name:'Soundbite',color:'Green'},{id:'fact',name:'Fact / number',color:'Blue'},{id:'emo',name:'Emotional',color:'Purple'},{id:'fu',name:'Follow-up',color:'Orange'}];
 const FIXED=[{id:'tech',name:'Tech issue',color:'Red'},{id:'note',name:'Note',color:'Cyan'}];
 const FPS=['23.976','24','25','29.97','30','50','59.94','60'];
 const KEY='fpl.v0';
 
-// ---------- storage ----------
-let STORE_OK=true;
-const seed=()=>({prefs:{preroll:10,dim:false,beep:false,logger:'',projectId:'p1'},projects:[{id:'p1',name:'Default',types:DEF_TYPES.map(t=>({...t})),questions:[]}],sessions:[],activeId:null});
-let S;
+// ---------- storage + migration from V0 ----------
+let STORE_OK=true,S=null;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){STORE_OK=false}
-if(!S||!S.prefs)S=seed();
+if(!S||!S.prefs)S={prefs:{},sessions:[],activeId:null};
+const P=S.prefs;
+if(!P.types){P.dim=false;const old=(S.projects||[]).find(p=>p.id===P.projectId)||(S.projects||[])[0];P.types=(old?old.types:DEF_TYPES).map(t=>({...t}))}
+P.preroll??=10;P.dim??=false;P.beep??=false;P.logger??='';P.audio??=true;
+S.sessions.forEach(s=>{s.audio??=[];s.audioOn??=false});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));STORE_OK=true}catch(e){STORE_OK=false}};
 save();
+try{navigator.storage?.persist?.()}catch(e){}
 
 // ---------- helpers ----------
 const pad=n=>String(n).padStart(2,'0');
 const hms=sec=>{sec=Math.max(0,Math.floor(sec));return pad(Math.floor(sec/3600))+':'+pad(Math.floor(sec%3600/60))+':'+pad(sec%60)};
 const tcf=(sec,fps)=>{const f=parseFloat(fps)||23.976,b=Math.round(f),tot=Math.max(0,Math.round(sec*f)),fr=tot%b,s=Math.floor(tot/b);return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)+':'+pad(fr)};
+const parseT=v=>{const p=String(v).trim().split(':').map(Number);if(p.some(isNaN)||!p.length||p.length>3)return null;return p.reduce((a,b)=>a*60+b,0)};
 const when=ms=>new Date(ms).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-const proj=id=>S.projects.find(p=>p.id===id)||S.projects[0];
 const sess=id=>S.sessions.find(x=>x.id===id);
 const cur=()=>sess(S.activeId);
 const el=s=>((s.stoppedAt||Date.now())-s.startedAt)/1000;
@@ -164,27 +192,80 @@ const typeOf=(s,id)=>s.types.find(t=>t.id===id)||{name:id,color:'White'};
 const rollAt=(s,t)=>s.rolls.filter(r=>r.t<=t+.001).pop()||s.rolls[0];
 const chapAt=(s,t)=>s.chapters.filter(c=>c.t<=t+.001).pop();
 const title=s=>s.interviewee||'Untitled interview';
-const views=['home','setup','live','review','settings','project'];
-let VIEW='home',REVIEW=null,EDITP=null;
-const show=v=>{VIEW=v;views.forEach(x=>$('#'+x).hidden=x!==v);window.scrollTo(0,0)};
-document.body.classList.toggle('dim',!!S.prefs.dim);
+const views=['home','setup','live','review','settings'];
+let VIEW='home',REVIEW=null,DIM=false,SETUP_TYPES=null;
+const applyDim=()=>document.body.classList.toggle('dim',DIM);
+const show=v=>{VIEW=v;views.forEach(x=>$('#'+x).hidden=x!==v);window.scrollTo(0,0);$('#upd').hidden=!(UPD&&v!=='live')};
 
-// ---------- platform extras (optional) ----------
-let DL=null,DICT=null,dictOn=false,WL=null;
-const use=async n=>{try{return window.claude?.use?await window.claude.use(n):null}catch(e){return null}};
-(async()=>{DL=await use('downloads');if(VIEW==='review')renderReview()})();
-(async()=>{DICT=await use('dictation');if(!DICT)return;
-  DICT.onFinal(({text})=>{const ta=$('#recap');const s=sess(REVIEW);if(!ta||!s)return;ta.value=(ta.value?ta.value+text:text.trimStart());s.recap=ta.value;save()});
-  DICT.onState(({state})=>{dictOn=state!=='idle';const b=$('#micBtn');if(b)b.textContent=dictOn?'Stop dictating':'Dictate';});
-  if(VIEW==='review')renderReview()})();
+// ---------- audio: mic, meter, chunked recording into IndexedDB ----------
+const idb=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('fpl-audio',1);r.onupgradeneeded=()=>r.result.createObjectStore('chunks',{keyPath:'k'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const range=pre=>IDBKeyRange.bound(pre,pre+'￿');
+  return{
+    put:async rec=>{const db=await open();return new Promise((res,rej)=>{const tx=db.transaction('chunks','readwrite');tx.objectStore('chunks').put(rec);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})},
+    list:async pre=>{const db=await open();return new Promise((res,rej)=>{const out=[],rq=db.transaction('chunks').objectStore('chunks').openCursor(range(pre));rq.onsuccess=()=>{const c=rq.result;if(c){out.push(c.value);c.continue()}else res(out)};rq.onerror=()=>rej(rq.error)})},
+    del:async pre=>{const db=await open();return new Promise(res=>{const tx=db.transaction('chunks','readwrite');tx.objectStore('chunks').delete(range(pre));tx.oncomplete=res;tx.onerror=res})}
+  }})();
+const ckey=(sid,part,seq)=>`${sid}|${pad(part)}|${String(seq).padStart(6,'0')}`;
+let MIC=null,REC=null,ACtx=null,AN=null,LEVEL=0;
+async function micOn(){
+  if(MIC&&MIC.getTracks().some(t=>t.readyState==='live'))return true;
+  try{MIC=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){MIC=null;return false}
+  try{ACtx=ACtx||new (window.AudioContext||window.webkitAudioContext)();const src=ACtx.createMediaStreamSource(MIC);AN=ACtx.createAnalyser();AN.fftSize=512;src.connect(AN);ACtx.resume().catch(()=>{})}catch(e){AN=null}
+  MIC.getTracks().forEach(t=>t.addEventListener('ended',()=>{if(REC&&REC.state!=='inactive'){try{REC.stop()}catch(e){}}}));
+  return true;
+}
+function micOff(){if(REC&&REC.state!=='inactive')return;MIC?.getTracks().forEach(t=>t.stop());MIC=null;AN=null}
+document.addEventListener('pointerdown',()=>{ACtx?.resume?.().catch(()=>{})},{passive:true});
+const buf=new Uint8Array(512);
+(function meterLoop(){
+  if(AN){AN.getByteTimeDomainData(buf);let m=0;for(let i=0;i<buf.length;i++){const v=Math.abs(buf[i]-128);if(v>m)m=v}LEVEL=LEVEL*.7+Math.min(1,m/90)*.3}else LEVEL=0;
+  document.querySelectorAll('.meter i').forEach(i=>i.style.width=Math.round(LEVEL*100)+'%');
+  requestAnimationFrame(meterLoop);
+})();
+const pickMime=()=>{if(!window.MediaRecorder)return null;return['audio/mp4','audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/webm'].find(m=>MediaRecorder.isTypeSupported?.(m))||''};
+function startRec(s,t){
+  const mime=pickMime();if(mime===null||!MIC)return false;
+  let rec;try{rec=new MediaRecorder(MIC,mime?{mimeType:mime,audioBitsPerSecond:128000}:{})}catch(e){try{rec=new MediaRecorder(MIC)}catch(e2){return false}}
+  const m=rec.mimeType||mime||'audio/mp4';
+  const info={part:s.audio.length+1,t,mime:m,ext:m.includes('webm')?'webm':'m4a',seq:0,bytes:0,status:'rec'};
+  s.audio.push(info);save();
+  rec.onstart=()=>{info.t=el(s);save()};
+  rec.ondataavailable=async e=>{if(!e.data||!e.data.size)return;const seq=info.seq++;try{const ab=await e.data.arrayBuffer();await idb.put({k:ckey(s.id,info.part,seq),buf:ab});info.bytes+=ab.byteLength;save()}catch(err){info.status='error';save()}};
+  rec.onstop=()=>{if(info.status==='rec')info.status=s.status==='live'?'interrupted':'done';save();if(VIEW==='live')tick()};
+  rec.onerror=()=>{info.status='error';save()};
+  REC=rec;rec.start(5000);return true;
+}
+const stopRec=()=>new Promise(res=>{if(!REC||REC.state==='inactive'){res();return}REC.addEventListener('stop',()=>setTimeout(res,400),{once:true});try{REC.stop()}catch(e){res()}});
+const recording=()=>REC&&REC.state==='recording';
+let AUDIO={};
+async function audioFiles(s){
+  const out=[];
+  for(const a of s.audio){const recs=await idb.list(`${s.id}|${pad(a.part)}|`);if(!recs.length)continue;
+    const type=a.mime.split(';')[0]||'audio/mp4';
+    out.push(new File(recs.map(r=>r.buf),fname(s,a.ext,s.audio.length>1?'audio-part'+a.part:'audio'),{type}))}
+  return out;
+}
+
+// ---------- platform ----------
+let WL=null,UPD=null;
 const wake=async()=>{try{WL=await navigator.wakeLock?.request('screen')}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cur()?.status==='live')wake()});
-const beep=()=>{try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=1000;g.gain.value=.25;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.25)}catch(e){}};
+const beep=()=>{try{const a=ACtx||new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=1000;g.gain.value=.25;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.25)}catch(e){}};
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    const ready=w=>{UPD=w;if(VIEW!=='live')$('#upd').hidden=false};
+    if(reg.waiting&&navigator.serviceWorker.controller)ready(reg.waiting);
+    reg.addEventListener('updatefound',()=>{const w=reg.installing;w?.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ready(w)})});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
+  }).catch(()=>{});
+  let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloaded&&cur()?.status!=='live'){reloaded=true;location.reload()}});
+}
 
 // ---------- feedback ----------
-let toastT;
-let lastT;
-const toast=(txt,color,undo)=>{if(VIEW==='live'&&$('#last')){const L=$('#last');$('#lastTxt').textContent=txt;$('#lastTxt').className='';L.style.setProperty('--lc',color||'var(--acc)');$('#lastUndo').hidden=!undo;L.classList.remove('old');clearTimeout(lastT);lastT=setTimeout(()=>L.classList.add('old'),6000);return}$('#toastTxt').textContent=txt;$('#toast').style.setProperty('--tc',color||'var(--acc)');$('#toastUndo').hidden=!undo;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,undo?8000:2500)};
+let toastT,lastT;
+const toast=(txt,color,undo)=>{
+  if(VIEW==='live'&&$('#last')){const L=$('#last');$('#lastTxt').textContent=txt;$('#lastTxt').className='';L.style.setProperty('--lc',color||'var(--acc)');$('#lastUndo').hidden=!undo;L.classList.remove('old');clearTimeout(lastT);lastT=setTimeout(()=>L.classList.add('old'),6000);return}
+  $('#toastTxt').textContent=txt;$('#toast').style.setProperty('--tc',color||'var(--acc)');$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,2500)};
 const flash=c=>{const f=$('#flash');f.style.transition='none';f.style.background=c;f.style.opacity=.5;requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity .45s';f.style.opacity=0}))};
 const holdable=(b,ms,fn)=>{let tm;const go=e=>{e.preventDefault();b.style.setProperty('--hold',ms+'ms');b.classList.add('holding');tm=setTimeout(()=>{b.classList.remove('holding');fn()},ms)};const end=()=>{clearTimeout(tm);b.classList.remove('holding')};b.addEventListener('pointerdown',go);['pointerup','pointerleave','pointercancel'].forEach(x=>b.addEventListener(x,end));b.addEventListener('contextmenu',e=>e.preventDefault())};
 const sheet=html=>{$('#sheet').innerHTML=html;$('#back').hidden=false};
@@ -199,76 +280,127 @@ function renderHome(){
   $('#home').innerHTML=`
   <div class="hd"><div><div class="wm">field producer lite<i>.</i></div><small>a third shift tool</small></div><button class="ghost" data-act="settings">Settings</button></div>
   ${STORE_OK?'':'<div class="warnbox">This browser isn\'t saving between visits. Export each session before closing.</div>'}
-  ${a&&a.status==='live'?`<button class="go" data-act="resume" style="background:var(--red);color:#fff;margin-bottom:10px">Rolling: ${esc(title(a))} · back to logging</button>`:''}
+  ${a&&a.status==='live'?`<button class="go" data-act="resumelive" style="background:var(--red);color:#fff;margin-bottom:10px">Rolling: ${esc(title(a))} · back to logging</button>`:''}
   <button class="go" data-act="new">New interview</button>
   <h2>Sessions</h2>
-  <div class="list">${list.length?list.map(s=>`<button class="sess" data-act="open" data-id="${s.id}"><span><b>${esc(title(s))}</b><small>${when(s.startedAt)} · ${hms(el(s))} · ${s.marks.length} marks</small></span>${s.status==='live'?'<span class="badge live">Live</span>':s.recap?'':'<span class="badge warn">Needs recap</span>'}</button>`).join(''):'<p class="mut">No sessions yet. Hit New interview when you roll.</p>'}</div>`;
+  <div class="list">${list.length?list.map(s=>`<button class="sess" data-act="open" data-id="${s.id}"><span><b>${esc(title(s))}</b><small>${when(s.startedAt)} · ${hms(el(s))} · ${s.marks.length} marks${s.audio.length?' · audio':''}</small></span>${s.status==='live'?'<span class="badge live">Live</span>':s.recap?'':'<span class="badge warn">Needs recap</span>'}</button>`).join(''):'<p class="mut">No sessions yet. Hit New interview when you roll.</p>'}</div>`;
 }
 
 // ---------- setup ----------
 function renderSetup(){
-  const p=proj(S.prefs.projectId);
+  SETUP_TYPES=P.types.map(t=>({...t}));
+  const prev=S.sessions.some(s=>s.questions.some(q=>!q.adhoc));
   $('#setup').innerHTML=`
   <div class="top"><button class="ghost" data-act="home">‹ Back</button></div>
   <h1>New interview</h1><small>Everything's optional. Only Start is required.</small>
-  <label for="su-proj">Project</label>
-  <div class="row"><select id="su-proj" data-act-change="pickproj">${S.projects.map(x=>`<option value="${x.id}" ${x.id===p.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select><button style="flex:0 0 auto" data-act="editproj" data-id="${p.id}">Edit</button></div>
+  <label>Markers for this interview <span class="mut">· tap to change</span></label>
+  <div class="chips" id="chips"></div>
+  <label class="chk"><input type="checkbox" id="su-def"> Make these my default markers</label>
   <label for="su-who">Interviewee(s)</label><input id="su-who" placeholder="Name, or names separated by commas" autocomplete="off">
-  <div class="row"><div><label for="su-loc">Location</label><input id="su-loc" autocomplete="off"></div><div><label for="su-log">Logged by</label><input id="su-log" value="${esc(S.prefs.logger)}" autocomplete="off"></div></div>
+  <div class="row"><div><label for="su-loc">Location</label><input id="su-loc" autocomplete="off"></div><div><label for="su-log">Logged by</label><input id="su-log" value="${esc(P.logger)}" autocomplete="off"></div></div>
   <label for="su-fps">Frame rate</label><select id="su-fps">${FPS.map(f=>`<option ${f==='23.976'?'selected':''}>${f}</option>`).join('')}</select>
-  ${p.questions.length?`<label class="chk"><input type="checkbox" id="su-bank" checked> Use ${esc(p.name)} question bank (${p.questions.length})</label>`:''}
-  <label for="su-q">Questions for this interview (one per line)</label><textarea id="su-q" placeholder="Paste questions here, or skip"></textarea>
-  <label class="chk"><input type="checkbox" id="su-beep" ${S.prefs.beep?'checked':''}> Beep on start and new roll (a sync point for the mics)</label>
-  <p class="mut">Marks reach back ${S.prefs.preroll}s. Change that in Settings.</p>
+  <label for="su-q">Questions (one per line)</label><textarea id="su-q" placeholder="Paste questions here, or skip"></textarea>
+  ${prev?'<button style="width:100%;margin-top:8px" data-act="loadq">Load questions from a previous session</button>':''}
+  <div class="audiobox">
+    <label class="chk"><input type="checkbox" id="su-aud" ${P.audio?'checked':''}> Record scratch audio from this phone</label>
+    <div id="audst"></div>
+  </div>
+  <label class="chk"><input type="checkbox" id="su-beep" ${P.beep?'checked':''}> Beep on start and new roll</label>
+  <p class="mut">Marks reach back ${P.preroll}s. Change that in Settings.</p>
   <button class="go" data-act="start">Start · we're rolling</button>`;
+  renderChips();
+  if(P.audio)armMic();else audStatus('');
+}
+const renderChips=()=>{$('#chips').innerHTML=SETUP_TYPES.map((t,i)=>`<button class="chip" style="--c:${PCOL[t.color]}" data-act="chip" data-i="${i}"><span>${esc(t.name)}</span><small>${t.color}</small></button>`).join('')};
+function audStatus(kind){
+  const b=$('#audst');if(!b)return;
+  b.innerHTML=kind==='on'?`<div class="meter"><i></i></div><p class="mut" style="margin:8px 0 0">Mic is on. Talk and watch the bar move. Set iPhone Auto-Lock to Never for the shoot: recording stops if the phone locks. The app's own Lock button is safe.</p>`
+    :kind==='wait'?'<p class="mut" style="margin:8px 0 0">Turning on the mic…</p>'
+    :kind==='blocked'?'<div class="warnbox">Mic blocked, so scratch audio is off. To allow it: iPhone Settings › Apps › Safari › Microphone (or tap aA in Safari › Website Settings). You can still log without audio.</div>'
+    :kind==='unsupported'?'<div class="warnbox">This browser can\'t record audio. You can still log without it.</div>':'';
+}
+async function armMic(){
+  if(!navigator.mediaDevices?.getUserMedia||pickMime()===null){$('#su-aud').checked=false;audStatus('unsupported');return}
+  audStatus('wait');const ok=await micOn();
+  if(VIEW!=='setup')return;
+  if(ok){audStatus('on')}else{$('#su-aud').checked=false;audStatus('blocked')}
+}
+function chipSheet(i){
+  const t=SETUP_TYPES[i];
+  sheet(`<h3>Marker ${i+1}</h3><label for="ch-n">Name</label><input id="ch-n" value="${esc(t.name)}" autocomplete="off">
+  <label>Colour (matches Premiere)</label><div class="sw">${PICK.map(c=>`<button style="--c:${PCOL[c]}" class="${c===t.color?'on':''}" data-act="chipcol" data-c="${c}" aria-label="${c}"></button>`).join('')}</div>
+  <button class="go" style="margin-top:16px;min-height:52px" data-act="chipdone" data-i="${i}">Done</button>`);
+}
+function loadQSheet(){
+  const list=[...S.sessions].filter(s=>s.questions.some(q=>!q.adhoc)).sort((a,b)=>b.startedAt-a.startedAt);
+  sheet(`<h3>Load questions</h3><small>Copies the question list from a past interview. You can edit it after.</small>
+  <div class="ql">${list.map(s=>`<button data-act="loadqgo" data-id="${s.id}"><span class="n">${s.questions.filter(q=>!q.adhoc).length} Qs</span><span>${esc(title(s))}<br><small>${when(s.startedAt)}</small></span></button>`).join('')}</div>
+  <button class="ghost" style="width:100%" data-act="close">Cancel</button>`);
 }
 function startSession(){
-  const p=proj($('#su-proj').value);
-  const qs=[...(($('#su-bank')?.checked)?p.questions:[]),...$('#su-q').value.split('\n').map(x=>x.trim()).filter(Boolean)];
-  const s={id:uid(),projectId:p.id,projectName:p.name,types:[...p.types.map(t=>({...t})),...FIXED],interviewee:$('#su-who').value.trim(),location:$('#su-loc').value.trim(),logger:$('#su-log').value.trim(),fps:$('#su-fps').value,preroll:S.prefs.preroll,beep:$('#su-beep').checked,questions:qs.map(t=>({text:t,at:null})),qi:-1,startedAt:Date.now(),stoppedAt:null,status:'live',rolls:[{n:1,t:0}],chapters:[],marks:[],recap:''};
-  S.prefs.logger=s.logger;S.prefs.projectId=p.id;S.prefs.beep=s.beep;
-  S.sessions.push(s);S.activeId=s.id;save();
+  if($('#su-def').checked)P.types=SETUP_TYPES.map(t=>({...t}));
+  const qs=$('#su-q').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  const audioOn=$('#su-aud').checked&&!!MIC;
+  const s={id:uid(),types:[...SETUP_TYPES.map(t=>({...t})),...FIXED],interviewee:$('#su-who').value.trim(),location:$('#su-loc').value.trim(),logger:$('#su-log').value.trim(),fps:$('#su-fps').value,preroll:P.preroll,beep:$('#su-beep').checked,audioOn,audio:[],questions:qs.map(t=>({text:t,at:null})),qi:-1,startedAt:Date.now(),stoppedAt:null,status:'live',rolls:[{n:1,t:0}],chapters:[],marks:[],recap:''};
+  if(s.questions.length){s.qi=0;s.questions[0].at=0;s.chapters.push({t:0,title:s.questions[0].text,qi:0})}
+  P.logger=s.logger;P.beep=s.beep;
+  S.sessions.push(s);S.activeId=s.id;
+  if(audioOn)startRec(s,0);else micOff();
+  save();
   if(s.beep)beep();wake();
-  renderLive();show('live');toast('Rolling · Roll 1');
+  DIM=!!P.dim;applyDim();
+  renderLive();show('live');toast(audioOn?'Rolling · recording scratch audio':'Rolling · Roll 1');
 }
 
 // ---------- live ----------
 function renderLive(){
   const s=cur();if(!s)return;
   $('#live').innerHTML=`
-  <div class="lv-top"><div class="rec"><i></i>REC</div><div class="clk" id="clk">${hms(el(s))}</div><div class="lv-tools"><button data-act="dim">Dim</button><button data-act="lock">Lock</button></div></div>
+  <div class="lv-top"><div class="rec"><span><i></i>REC</span><span class="micst" id="micst"></span></div><div class="clk" id="clk">${hms(el(s))}</div><div class="lv-tools"><button data-act="dim" id="dimBtn">Dim</button><button data-act="lock">Lock</button></div></div>
   <div class="lv-sub" id="lvsub"></div>
+  <div id="audwarn"></div>
   <div class="qbar" id="qbar"></div>
   <div class="last" id="last"><span id="lastTxt" class="mut">Tap a pad to mark. Marks reach back ${s.preroll}s.</span><button data-act="undo" id="lastUndo" hidden>Undo</button></div>
-  <div class="grid">${s.types.slice(0,4).map(t=>`<button class="mk" data-act="mark" data-type="${t.id}" style="--c:${PCOL[t.color]||'#888'}"><span>${esc(t.name)}</span><b data-count="${t.id}">0</b></button>`).join('')}</div>
+  <div class="grid">${s.types.slice(0,4).map(t=>`<button class="mk" data-act="mark" data-type="${t.id}" style="--c:${PCOL[t.color]||'#888'}"><span>${esc(t.name)}</span><b data-count="${t.id}"></b></button>`).join('')}</div>
   <div class="row3"><button class="tech" data-act="mark" data-type="tech">Tech issue</button><button data-act="note">+ Note</button><button data-act="wrapcheck">Wrap check</button></div>
   <div class="row3 foot"><button data-act="roll">New roll</button><button data-act="undo">Undo last</button><button class="stop hold" id="stopBtn">Hold to stop</button></div>`;
   holdable($('#stopBtn'),900,stopSession);
   updateLive();
 }
+let MICSTATE='';
 function updateLive(){
   const s=cur();if(!s)return;
   s.types.forEach(t=>{const b=document.querySelector(`[data-count="${t.id}"]`);if(b)b.textContent=s.marks.filter(m=>m.type===t.id).length||''});
   const n=s.questions.length,q=s.questions[s.qi];
   $('#qbar').innerHTML=n?`<button class="qtxt" data-act="qlist"><small>Q ${s.qi>=0?s.qi+1:'–'} of ${n}</small>${esc(q?q.text:'Tap › to start on question 1')}</button><button class="qnext" data-act="qnext" aria-label="Next question" ${s.qi>=n-1?'disabled':''}>›</button>`
     :`<button class="qtxt" data-act="qlist"><small>${s.chapters.length?'Topic':'No question list'}</small>${esc(s.chapters.length?s.chapters[s.chapters.length-1].title:'Tap to add a topic marker')}</button>`;
-  tick();
+  $('#dimBtn').classList.toggle('on',DIM);
+  MICSTATE='';tick();
 }
 function tick(){
   const s=cur();if(!s||s.status!=='live')return;
   const t=el(s),r=rollAt(s,t);
-  if(VIEW==='live'){$('#clk').textContent=hms(t);$('#lvsub').textContent=`Roll ${r.n} · ${hms(t-r.t)} into roll · ${s.marks.length} mark${s.marks.length===1?'':'s'}`}
+  if(VIEW==='live'){
+    $('#clk').textContent=hms(t);$('#lvsub').textContent=`Roll ${r.n} · ${hms(t-r.t)} into roll · ${s.marks.length} mark${s.marks.length===1?'':'s'}`;
+    const st=!s.audioOn?'none':recording()?'rec':'off';
+    if(st!==MICSTATE){MICSTATE=st;
+      $('#micst').className='micst'+(st==='off'?' off':'');
+      $('#micst').innerHTML=st==='rec'?'MIC <span class="meter"><i></i></span>':st==='off'?'MIC OFF':'';
+      $('#audwarn').innerHTML=st==='off'?'<button class="audwarn" data-act="restartaudio">Scratch audio stopped · tap to restart</button>':''}
+  }
   if(!$('#lock').hidden)$('#lkclk').textContent=hms(t);
 }
 setInterval(tick,250);
 function addMark(type,note='',at){
   const s=cur();if(!s)return;const t=at??el(s);
   s.marks.push({id:uid(),type,t,pre:s.preroll,note,roll:rollAt(s,t).n});save();
-  const ty=typeOf(s,type);flash(PCOL[ty.color]);toast(`${ty.name} · ${hms(t)}`,PCOL[ty.color],true);updateLive();
+  const ty=typeOf(s,type);flash(PCOL[ty.color]);toast(`${ty.name} · ${hms(t)}${note?' · '+note:''}`,PCOL[ty.color],true);updateLive();
 }
-function undo(){
+function undo(force){
   const s=cur();if(!s||!s.marks.length){toast('Nothing to undo');return}
-  const m=s.marks.pop();save();toast(`Removed ${typeOf(s,m.type).name} · ${hms(m.t)}`);updateLive();
+  const m=s.marks[s.marks.length-1];
+  if(m.note&&!force){sheet(`<h3>Remove this note?</h3><p>${esc(typeOf(s,m.type).name)} at ${hms(m.t)}:</p><div class="card">${esc(m.note)}</div><div class="row" style="margin-top:14px"><button class="ghost" data-act="close">Keep it</button><button style="border-color:var(--red);color:#ff8a8d" data-act="undoforce">Remove</button></div>`);return}
+  s.marks.pop();save();closeSheet();toast(`Removed ${typeOf(s,m.type).name} · ${hms(m.t)}`);updateLive();
 }
 function jumpQ(i){
   const s=cur(),q=s.questions[i];if(!q)return;const t=el(s);
@@ -288,7 +420,7 @@ let NOTE_T=0,NOTE_TYPE='fu';
 function noteSheet(){
   NOTE_T=el(cur());NOTE_TYPE='fu';
   sheet(`<h3>Note at ${hms(NOTE_T)}</h3><small>Timed to when you tapped + Note.</small>
-  <div class="chips"><button class="on" data-act="notetype" data-t="fu">Follow-up</button><button data-act="notetype" data-t="note">Note</button></div>
+  <div class="tabs"><button class="on" data-act="notetype" data-t="fu">Follow-up</button><button data-act="notetype" data-t="note">Note</button></div>
   <textarea id="nt" placeholder="What do you want to come back to?"></textarea>
   <div class="row" style="margin-top:10px"><button class="ghost" data-act="close">Cancel</button><button class="go" style="min-height:48px" data-act="savenote">Save</button></div>`);
   setTimeout(()=>$('#nt')?.focus(),50);
@@ -300,12 +432,14 @@ function wrapSheet(sid){
   <h2>Not asked yet (${un.length})</h2>${un.length?`<div class="ql">${un.map(x=>s.status==='live'?`<button data-act="jumpq" data-i="${x.i}"><span class="n">Q${x.i+1}</span><span>${esc(x.q.text)}</span></button>`:`<div class="card" style="padding:10px 12px"><span class="n mut">Q${x.i+1}</span> ${esc(x.q.text)}</div>`).join('')}</div>`:'<p class="mut">Everything on the list got asked.</p>'}
   <button class="ghost" style="width:100%;margin-top:14px" data-act="close">Close</button>`);
 }
-function stopSession(){
+async function stopSession(){
   const s=cur();if(!s)return;s.status='done';s.stoppedAt=Date.now();S.activeId=null;save();
   try{WL?.release()}catch(e){}WL=null;$('#lock').hidden=true;
-  REVIEW=s.id;renderReview();show('review');
+  REVIEW=s.id;delete AUDIO[s.id];renderReview();show('review');
   sheet(`<h3>That's a wrap</h3><p>${esc(title(s))} · ${hms(el(s))} · ${s.marks.length} marks · ${s.rolls.length} roll${s.rolls.length>1?'s':''}</p><p>Want to dictate a recap while it's fresh?</p>
   <div class="row"><button class="ghost" data-act="close">Later</button><button class="go" style="min-height:52px" data-act="recapnow">Now</button></div>`);
+  await stopRec();REC=null;micOff();
+  s.audio.forEach(a=>{if(a.status==='rec')a.status='done'});save();prepAudio(s);
 }
 
 // ---------- review ----------
@@ -313,24 +447,40 @@ function items(s){
   return [...s.marks.map(m=>({k:'m',t:m.t,m})),...s.chapters.map((c,i)=>({k:'c',t:c.t,c,i})),...s.rolls.slice(1).map((r,i)=>({k:'r',t:r.t,r,i:i+1}))].sort((a,b)=>a.t-b.t);
 }
 function renderReview(){
-  const s=sess(REVIEW);if(!s){show('home');renderHome();return}
+  const s=sess(REVIEW);if(!s){renderHome();show('home');return}
   const opts=sel=>s.types.map(t=>`<option value="${t.id}" ${t.id===sel?'selected':''}>${esc(t.name)}</option>`).join('');
+  const live=cur()?.status==='live';
   $('#review').innerHTML=`
   <div class="top"><button class="ghost" data-act="home">‹ Sessions</button></div>
-  <h1>${esc(title(s))}</h1><small>${when(s.startedAt)} · ${hms(el(s))} · ${esc(s.projectName)} · ${s.fps} fps</small>
+  <h1>${esc(title(s))}</h1><small>${when(s.startedAt)} · ${hms(el(s))} · ${s.fps} fps${s.audio.length?' · scratch audio':''}</small>
+  <div class="row" style="margin-top:12px">${live?'':'<button data-act="resume">Resume session</button>'}<button data-act="trim">Trim end time</button></div>
   <div class="row"><div><label for="rv-who">Interviewee(s)</label><input id="rv-who" data-f="interviewee" value="${esc(s.interviewee)}"></div></div>
   <div class="row"><div><label for="rv-loc">Location</label><input id="rv-loc" data-f="location" value="${esc(s.location)}"></div><div><label for="rv-log">Logged by</label><input id="rv-log" data-f="logger" value="${esc(s.logger)}"></div></div>
   <h2>Recap</h2>
   <textarea id="recap" data-f="recap" placeholder="What stood out? What's the story? Tap the mic on your keyboard to dictate.">${esc(s.recap)}</textarea>
-  ${DICT?`<button id="micBtn" data-act="mic" style="margin-top:8px">${dictOn?'Stop dictating':'Dictate'}</button>`:''}
   <h2>Export</h2>
-  <div class="exp">${DL?'<button data-act="dl" data-x="csv">Save CSV</button><button data-act="dl" data-x="json">Save JSON</button>':''}<button data-act="copy" data-x="csv">Copy CSV</button><button data-act="copy" data-x="json">Copy JSON</button></div>
+  <div class="exp" id="exp"></div>
   <button style="width:100%;margin-top:8px" data-act="wrapcheck" data-id="${s.id}">Wrap check</button>
   <h2>Timeline (${s.marks.length} marks)</h2>
   <div class="tl">${items(s).map(x=>x.k==='m'?`<div class="it" style="--c:${PCOL[typeOf(s,x.m.type).color]}"><i class="dot"></i><span class="tm">${hms(Math.max(0,x.t-x.m.pre))}–${hms(x.t)}</span><select data-mt="${x.m.id}" aria-label="Marker type">${opts(x.m.type)}</select><button class="del" data-act="delm" data-id="${x.m.id}" aria-label="Delete mark">×</button><input class="note" data-mn="${x.m.id}" value="${esc(x.m.note)}" placeholder="Add a note"></div>`
     :x.k==='c'?`<div class="it" style="--c:${PCOL.Yellow}"><i class="dot"></i><span class="tm">${hms(x.t)}</span><span class="ttl">${esc(x.c.title)}</span><button class="del" data-act="delc" data-i="${x.i}" aria-label="Delete chapter">×</button></div>`
-    :`<div class="it" style="--c:${PCOL.White}"><i class="dot"></i><span class="tm">${hms(x.t)}</span><span class="ttl">Roll ${x.r.n}</span><span></span></div>`).join('')||'<p class="mut">No marks in this session.</p>'}</div>
+    :`<div class="it" style="--c:${PCOL.White}"><i class="dot"></i><span class="tm">${hms(x.t)}</span><span class="ttl">${x.r.resumed?'Resumed · ':''}Roll ${x.r.n}</span><span></span></div>`).join('')||'<p class="mut">No marks in this session.</p>'}</div>
   <button class="ghost" style="width:100%;margin-top:28px;color:#ff8a8d" data-act="delsess" data-id="${s.id}">Delete session</button>`;
+  renderExport();prepAudio(s);
+}
+function renderExport(){
+  const s=sess(REVIEW),b=$('#exp');if(!s||!b)return;
+  const A=AUDIO[s.id],hasAud=s.audio.length>0;
+  const audBtn=!hasAud?'':A==null?'<button disabled>Preparing audio…</button>':A.length?`<button data-act="share" data-x="audio">Scratch audio</button>`:'<button disabled>No audio saved</button>';
+  b.innerHTML=`<button class="all wide" data-act="share" data-x="all" ${hasAud&&A==null?'disabled':''}>Share everything${hasAud?' (log, CSV, audio)':' (log + CSV)'}</button>
+  <button data-act="share" data-x="txt">Readable log</button><button data-act="share" data-x="csv">CSV file</button>
+  ${audBtn}<button data-act="share" data-x="json">Backup (JSON)</button>
+  <button class="wide ghost" data-act="copylog">Copy readable log</button>`;
+}
+async function prepAudio(s){
+  if(!s.audio.length||AUDIO[s.id]!=null||(REC&&REC.state!=='inactive'))return;
+  try{AUDIO[s.id]=await audioFiles(s)}catch(e){AUDIO[s.id]=[]}
+  if(REVIEW===s.id)renderExport();
 }
 function csv(s){
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`,f=x=>tcf(x,s.fps);
@@ -340,49 +490,75 @@ function csv(s){
     if(x.k==='m'){const m=x.m,ty=typeOf(s,m.type),i=Math.max(0,m.t-m.pre),r=s.rolls.find(r=>r.n===m.roll)||s.rolls[0],c=chapAt(s,m.t);
       rows.push([ty.name,m.note,f(i),f(m.t),f(m.t-i),'Comment',ty.color,m.roll,f(Math.max(0,i-r.t)),i.toFixed(2),c?c.title:'',s.logger])}
     else if(x.k==='c')rows.push([(x.c.adhoc?'Topic: ':'Q: ')+x.c.title,'',f(x.t),f(x.t),f(0),'Chapter','Yellow',rollAt(s,x.t).n,f(x.t-rollAt(s,x.t).t),x.t.toFixed(2),x.c.title,s.logger]);
-    else rows.push(['Roll '+x.r.n,'New roll',f(x.t),f(x.t),f(0),'Comment','White',x.r.n,f(0),x.t.toFixed(2),'',s.logger]);
+    else rows.push(['Roll '+x.r.n,x.r.resumed?'Session resumed':'New roll',f(x.t),f(x.t),f(0),'Comment','White',x.r.n,f(0),x.t.toFixed(2),'',s.logger]);
   });
   return rows.map(r=>r.map(q).join(',')).join('\r\n');
 }
-const fname=(s,x)=>`FPL_${(s.interviewee||'interview').replace(/[^\w-]+/g,'-').slice(0,40)}_${new Date(s.startedAt).toISOString().slice(0,10)}.${x}`;
-const payload=(s,x)=>x==='csv'?csv(s):JSON.stringify({app:'Field Producer Lite',version:0,...s},null,2);
+function readable(s){
+  const L=[],fus=s.marks.filter(m=>m.type==='fu').sort((a,b)=>a.t-b.t),un=s.questions.filter(q=>q.at==null);
+  L.push(`${title(s).toUpperCase()}`);
+  L.push([new Date(s.startedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}),`Length ${hms(el(s))}`,s.location,s.logger&&`Logged by ${s.logger}`].filter(Boolean).join(' · '));
+  L.push(`${s.marks.length} marks · ${s.rolls.length} roll${s.rolls.length>1?'s':''}${s.audio.length?' · scratch audio starts at 00:00:00':''} · times are from Start`);
+  L.push('','RECAP',s.recap||'(none yet)');
+  if(fus.length){L.push('','FOLLOW-UPS');fus.forEach(m=>L.push(`${hms(m.t)}  ${m.note||'(no note)'}`))}
+  if(un.length){L.push('','NOT ASKED');un.forEach(q=>L.push(`- ${q.text}`))}
+  L.push('','TIMELINE');
+  items(s).forEach(x=>{
+    if(x.k==='c')L.push('',`${x.c.adhoc?'TOPIC':'Q'}: ${x.c.title}  (${hms(x.t)})`);
+    else if(x.k==='r')L.push('',`--- ${x.r.resumed?'RESUMED · ':''}ROLL ${x.r.n} (${hms(x.t)}) ---`);
+    else{const m=x.m;L.push(`${hms(Math.max(0,m.t-m.pre))}  ${typeOf(s,m.type).name.toUpperCase()}${m.note?'  '+m.note:''}`)}
+  });
+  L.push('','Made with Field Producer Lite');
+  return L.join('\n');
+}
+const fname=(s,ext,tag)=>`FPL_${(s.interviewee||'interview').replace(/[^\w-]+/g,'-').slice(0,40)}_${new Date(s.startedAt).toISOString().slice(0,10)}${tag?'_'+tag:''}.${ext}`;
+function filesFor(s,x){
+  const txt=()=>new File([readable(s)],fname(s,'txt','log'),{type:'text/plain'});
+  const csvF=()=>new File([csv(s)],fname(s,'csv','markers'),{type:'text/csv'});
+  const json=()=>new File([JSON.stringify({app:'Field Producer Lite',version:VERSION,...s},null,2)],fname(s,'json','backup'),{type:'application/json'});
+  const aud=AUDIO[s.id]||[];
+  return x==='txt'?[txt()]:x==='csv'?[csvF()]:x==='json'?[json()]:x==='audio'?aud:[txt(),csvF(),...aud];
+}
+function share(files){
+  if(!files.length)return;
+  if(navigator.canShare&&navigator.share&&navigator.canShare({files})){
+    navigator.share({files}).catch(e=>{if(e?.name!=='AbortError')download(files)});return}
+  download(files);
+}
+function download(files){files.forEach((f,i)=>setTimeout(()=>{const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)},i*400))}
 
-// ---------- settings / projects ----------
+// ---------- settings ----------
 function renderSettings(){
   $('#settings').innerHTML=`
   <div class="top"><button class="ghost" data-act="home">‹ Back</button></div>
   <h1>Settings</h1>
-  <label for="st-pre">Marks reach back (seconds)</label><input id="st-pre" type="number" inputmode="numeric" min="0" max="120" value="${S.prefs.preroll}">
-  <label for="st-log">Default logger name</label><input id="st-log" value="${esc(S.prefs.logger)}">
-  <label class="chk"><input type="checkbox" id="st-beep" ${S.prefs.beep?'checked':''}> Start beep on by default</label>
-  <label class="chk"><input type="checkbox" id="st-dim" ${S.prefs.dim?'checked':''}> Extra dim mode</label>
-  <h2>Projects</h2><small>Each project keeps its own four marker types and question bank.</small>
-  <div class="list" style="margin-top:10px">${S.projects.map(p=>`<button class="sess" data-act="editproj" data-id="${p.id}"><span><b>${esc(p.name)}</b><small>${p.types.map(t=>esc(t.name)).join(' · ')}</small></span><span class="mut">Edit ›</span></button>`).join('')}</div>
-  <button style="width:100%;margin-top:10px" data-act="newproj">+ New project</button>
-  <h2>Good to know</h2><p class="mut">Sessions save on this device after every tap. Once the page is open it keeps working without signal. The screen stays awake while rolling where the browser allows it; if yours dims, turn up Auto-Lock in iPhone settings for the shoot.</p>`;
-}
-function renderProject(){
-  const p=proj(EDITP);
-  $('#project').innerHTML=`
-  <div class="top"><button class="ghost" data-act="settings">‹ Done</button></div>
-  <h1>Edit project</h1>
-  <label for="pj-name">Project name</label><input id="pj-name" data-p="name" value="${esc(p.name)}">
-  <h2>Marker types</h2><small>The four big buttons, in order. Colours match Premiere's marker colours. Tech issue and notes are always there too.</small>
-  <div style="margin-top:10px">${p.types.map((t,i)=>`<div class="typ"><input data-pt="${i}" value="${esc(t.name)}" aria-label="Marker ${i+1} name"><select data-pc="${i}" aria-label="Marker ${i+1} colour">${Object.keys(PCOL).filter(c=>c!=='Red'&&c!=='Yellow'&&c!=='Cyan'||c===t.color).map(c=>`<option ${c===t.color?'selected':''}>${c}</option>`).join('')}</select></div>`).join('')}</div>
-  <label for="pj-q">Question bank (one per line)</label><textarea id="pj-q" data-p="questions" style="min-height:180px">${esc(p.questions.join('\n'))}</textarea>
-  ${S.projects.length>1?`<button class="ghost" style="width:100%;margin-top:24px;color:#ff8a8d" data-act="delproj">Delete project</button>`:''}`;
+  <label for="st-pre">Marks reach back (seconds)</label><input id="st-pre" type="number" inputmode="numeric" min="0" max="120" value="${P.preroll}">
+  <label for="st-log">Default logger name</label><input id="st-log" value="${esc(P.logger)}">
+  <label class="chk"><input type="checkbox" id="st-aud" ${P.audio?'checked':''}> Scratch audio on by default</label>
+  <label class="chk"><input type="checkbox" id="st-beep" ${P.beep?'checked':''}> Start beep on by default</label>
+  <label class="chk"><input type="checkbox" id="st-dim" ${P.dim?'checked':''}> Start sessions in extra-dim mode</label>
+  <h2>Default markers</h2><small>The four big pads. Colours match Premiere's marker colours. Tech issue and notes are always there too.</small>
+  <div style="margin-top:10px">${P.types.map((t,i)=>`<div class="typ"><input data-pt="${i}" value="${esc(t.name)}" aria-label="Marker ${i+1} name"><select data-pc="${i}" aria-label="Marker ${i+1} colour">${PICK.map(c=>`<option ${c===t.color?'selected':''}>${c}</option>`).join('')}</select></div>`).join('')}</div>
+  <h2>Good to know</h2><p class="mut">Sessions and audio save on this phone as you go, and the app works with no signal once installed. Export after each shoot: if you delete the app or clear Safari data, its sessions go with it.</p>
+  <p class="mut">Version ${VERSION} · a third shift tool</p>`;
 }
 
 // ---------- events ----------
 const ACT={
-  home:()=>{renderHome();show('home')},
+  home:()=>{if(VIEW==='setup')micOff();DIM=false;applyDim();renderHome();show('home')},
   settings:()=>{renderSettings();show('settings')},
   new:()=>{renderSetup();show('setup')},
-  resume:()=>{renderLive();show('live')},
+  resumelive:()=>{renderLive();show('live')},
   open:b=>{const s=sess(b.dataset.id);if(s.status==='live'){S.activeId=s.id;renderLive();show('live')}else{REVIEW=s.id;renderReview();show('review')}},
+  chip:b=>chipSheet(+b.dataset.i),
+  chipcol:b=>{document.querySelectorAll('[data-act=chipcol]').forEach(x=>x.classList.toggle('on',x===b))},
+  chipdone:b=>{const t=SETUP_TYPES[+b.dataset.i];t.name=$('#ch-n').value.trim()||t.name;const on=document.querySelector('[data-act=chipcol].on');if(on)t.color=on.dataset.c;closeSheet();renderChips()},
+  loadq:loadQSheet,
+  loadqgo:b=>{const s=sess(b.dataset.id);$('#su-q').value=s.questions.filter(q=>!q.adhoc).map(q=>q.text).join('\n');closeSheet()},
   start:startSession,
   mark:b=>addMark(b.dataset.type),
-  undo,
+  undo:()=>undo(false),
+  undoforce:()=>undo(true),
   note:noteSheet,
   notetype:b=>{NOTE_TYPE=b.dataset.t;document.querySelectorAll('[data-act=notetype]').forEach(x=>x.classList.toggle('on',x===b))},
   savenote:()=>{addMark(NOTE_TYPE,$('#nt').value.trim(),NOTE_T);closeSheet()},
@@ -390,23 +566,29 @@ const ACT={
   qlist:qlistSheet,
   jumpq:b=>jumpQ(+b.dataset.i),
   addtopic:()=>{const v=$('#tp').value.trim();if(v)addTopic(v)},
-  roll:()=>sheet(`<h3>Start roll ${cur().rolls.length+1}?</h3><p class="mut">Use this when the sound recorder (or everything) cut and rolled again. Tap it as it starts recording.</p><div class="row"><button class="ghost" data-act="close">Cancel</button><button class="go" style="min-height:52px" data-act="rollgo">Rolling now</button></div>`),
+  roll:()=>sheet(`<h3>Start roll ${cur().rolls.length+1}?</h3><p class="mut">Use this when the sound recorder (or everything) cut and rolled again. Tap it as it starts recording. Scratch audio keeps going.</p><div class="row"><button class="ghost" data-act="close">Cancel</button><button class="go" style="min-height:52px" data-act="rollgo">Rolling now</button></div>`),
   rollgo:()=>{const s=cur(),t=el(s);s.rolls.push({n:s.rolls.length+1,t});save();if(s.beep)beep();closeSheet();updateLive();toast(`Roll ${s.rolls.length} · ${hms(t)}`,PCOL.White)},
+  restartaudio:async()=>{const s=cur();if(!s)return;const ok=await micOn();if(ok&&startRec(s,el(s))){toast('Scratch audio restarted',PCOL.Green)}else toast('Couldn\'t restart the mic');MICSTATE='';tick()},
   wrapcheck:b=>wrapSheet(b.dataset.id),
-  dim:()=>{S.prefs.dim=!S.prefs.dim;document.body.classList.toggle('dim',S.prefs.dim);save()},
+  dim:()=>{DIM=!DIM;applyDim();$('#dimBtn').classList.toggle('on',DIM)},
   lock:()=>{$('#lock').hidden=false;tick()},
   close:closeSheet,
+  update:()=>{UPD?.postMessage('skip')},
   recapnow:()=>{closeSheet();const ta=$('#recap');ta.focus();ta.scrollIntoView({block:'center'})},
-  mic:()=>{if(!DICT)return;if(dictOn){DICT.stop().catch(()=>{});return}DICT.start().catch(e=>{if(e?.code==='not_granted'||e?.code==='unavailable'){DICT=null;renderReview()}})},
+  resume:async()=>{
+    const s=sess(REVIEW);if(!s||cur()?.status==='live')return;
+    s.status='live';s.stoppedAt=null;S.activeId=s.id;const t=el(s);s.rolls.push({n:s.rolls.length+1,t,resumed:true});
+    if(s.audioOn){const ok=await micOn();if(ok)startRec(s,t)}
+    save();delete AUDIO[s.id];wake();DIM=!!P.dim;applyDim();renderLive();show('live');toast(`Resumed · Roll ${s.rolls.length}`,PCOL.White)},
+  trim:()=>{const s=sess(REVIEW);sheet(`<h3>Trim end time</h3><small>Forgot to stop? Enter how long the interview actually ran.</small><label for="trm">Length (HH:MM:SS)</label><input id="trm" value="${hms(el(s))}" inputmode="numeric" autocomplete="off"><div id="trmw"></div><div class="row" style="margin-top:12px"><button class="ghost" data-act="close">Cancel</button><button class="go" style="min-height:52px" data-act="trimgo">Save</button></div>`)},
+  trimgo:()=>{const s=sess(REVIEW),v=parseT($('#trm').value);if(v==null||v<=0||v>el(s)+1){$('#trmw').innerHTML='<div class="warnbox">Enter a time like 00:42:10, no longer than the current length.</div>';return}
+    const after=s.marks.filter(m=>m.t>v).length;s.stoppedAt=s.startedAt+v*1000;save();closeSheet();renderReview();toast(after?`Trimmed. ${after} mark${after>1?'s are':' is'} past the new end.`:'Trimmed')},
   delm:b=>{const s=sess(REVIEW);s.marks=s.marks.filter(m=>m.id!==b.dataset.id);save();renderReview()},
   delc:b=>{const s=sess(REVIEW);s.chapters.splice(+b.dataset.i,1);save();renderReview()},
-  delsess:b=>sheet(`<h3>Delete this session?</h3><p class="mut">Its marks and recap go too. This can't be undone, so export first if you might need it.</p><div class="row"><button class="ghost" data-act="close">Keep it</button><button style="border-color:var(--red);color:#ff8a8d" data-act="delsessgo" data-id="${b.dataset.id}">Delete</button></div>`),
-  delsessgo:b=>{S.sessions=S.sessions.filter(s=>s.id!==b.dataset.id);save();closeSheet();renderHome();show('home')},
-  dl:async b=>{const s=sess(REVIEW),x=b.dataset.x;try{await DL.save({filename:fname(s,x),data:payload(s,x)});toast('Saved')}catch(e){if(e?.code!=='declined')toast('Couldn\'t save here. Use Copy instead.')}},
-  copy:async b=>{const s=sess(REVIEW),x=b.dataset.x,txt=payload(s,x);try{await navigator.clipboard.writeText(txt);toast(`${x.toUpperCase()} copied`)}catch(e){sheet(`<h3>Copy ${x.toUpperCase()}</h3><small>Select all and copy.</small><textarea readonly style="min-height:260px;margin-top:10px;font-size:13px">${esc(txt)}</textarea><button class="ghost" style="width:100%;margin-top:10px" data-act="close">Done</button>`)}},
-  editproj:b=>{EDITP=b.dataset.id||$('#su-proj')?.value;renderProject();show('project')},
-  newproj:()=>{const p={id:uid(),name:'New project',types:DEF_TYPES.map(t=>({...t})),questions:[]};S.projects.push(p);save();EDITP=p.id;renderProject();show('project')},
-  delproj:()=>{S.projects=S.projects.filter(p=>p.id!==EDITP);if(!S.projects.some(p=>p.id===S.prefs.projectId))S.prefs.projectId=S.projects[0].id;save();renderSettings();show('settings')},
+  delsess:b=>sheet(`<h3>Delete this session?</h3><p class="mut">Its marks, recap and scratch audio go too. This can't be undone, so export first if you might need it.</p><div class="row"><button class="ghost" data-act="close">Keep it</button><button style="border-color:var(--red);color:#ff8a8d" data-act="delsessgo" data-id="${b.dataset.id}">Delete</button></div>`),
+  delsessgo:b=>{const id=b.dataset.id;S.sessions=S.sessions.filter(s=>s.id!==id);save();idb.del(id+'|').catch(()=>{});delete AUDIO[id];closeSheet();renderHome();show('home')},
+  share:b=>{const s=sess(REVIEW);share(filesFor(s,b.dataset.x))},
+  copylog:async()=>{const txt=readable(sess(REVIEW));try{await navigator.clipboard.writeText(txt);toast('Readable log copied')}catch(e){sheet(`<h3>Readable log</h3><small>Select all and copy.</small><textarea readonly style="min-height:260px;margin-top:10px;font-size:13px">${esc(txt)}</textarea><button class="ghost" style="width:100%;margin-top:10px" data-act="close">Done</button>`)}},
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=ACT[b.dataset.act];if(f)f(b,e)});
 document.addEventListener('input',e=>{
@@ -415,27 +597,27 @@ document.addEventListener('input',e=>{
     if(d.f){s[d.f]=t.value;save();if(d.f==='interviewee')$('#review h1').textContent=title(s)}
     if(d.mn){const m=s.marks.find(m=>m.id===d.mn);if(m){m.note=t.value;save()}}}
   if(VIEW==='settings'){
-    if(t.id==='st-pre'){const v=Math.min(120,Math.max(0,parseInt(t.value)||0));S.prefs.preroll=v;save()}
-    if(t.id==='st-log'){S.prefs.logger=t.value;save()}}
-  if(VIEW==='project'){const p=proj(EDITP);
-    if(d.p==='name')p.name=t.value;
-    if(d.p==='questions')p.questions=t.value.split('\n').map(x=>x.trim()).filter(Boolean);
-    if(d.pt)p.types[+d.pt].name=t.value;save()}
+    if(t.id==='st-pre'){P.preroll=Math.min(120,Math.max(0,parseInt(t.value)||0));save()}
+    if(t.id==='st-log'){P.logger=t.value;save()}
+    if(d.pt){P.types[+d.pt].name=t.value;save()}}
 });
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
-  if(t.id==='su-proj'){S.prefs.projectId=t.value;save();renderSetup()}
+  if(t.id==='su-aud'){if(t.checked)armMic();else{micOff();audStatus('')}}
   if(VIEW==='review'&&d.mt){const s=sess(REVIEW),m=s.marks.find(m=>m.id===d.mt);if(m){m.type=t.value;save();renderReview()}}
-  if(t.id==='st-beep'){S.prefs.beep=t.checked;save()}
-  if(t.id==='st-dim'){S.prefs.dim=t.checked;document.body.classList.toggle('dim',t.checked);save()}
-  if(VIEW==='project'&&d.pc){proj(EDITP).types[+d.pc].color=t.value;save()}
+  if(t.id==='st-aud'){P.audio=t.checked;save()}
+  if(t.id==='st-beep'){P.beep=t.checked;save()}
+  if(t.id==='st-dim'){P.dim=t.checked;save()}
+  if(VIEW==='settings'&&d.pc){P.types[+d.pc].color=t.value;save()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='tp'){e.preventDefault();ACT.addtopic()}});
 
 // ---------- boot ----------
 const a=cur();
-if(a&&a.status==='live'){renderLive();show('live');wake();toast(`Still rolling · ${hms(el(a))}`)}
-else{renderHome();show('home')}
+if(a&&a.status==='live'){
+  a.audio.forEach(x=>{if(x.status==='rec')x.status='interrupted'});save();
+  renderLive();show('live');wake();toast(`Still rolling · ${hms(el(a))}`);
+}else{renderHome();show('home')}
 }
 </script>
 </body>
