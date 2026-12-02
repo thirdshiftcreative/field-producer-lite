@@ -1,6 +1,6 @@
 // Field Producer Lite service worker: keeps the app working offline.
 // Bump VERSION on every release so installed copies pick up the update.
-const VERSION = 'fpl-0.2.0';
+const VERSION = 'fpl-0.3.0';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {

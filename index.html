@@ -92,6 +92,14 @@ small,.mut{color:var(--mut);font-size:14px}
 .last span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .last.old{opacity:.55}
 .last button{min-height:40px}
+.grid.one{grid-template-columns:1fr;grid-template-rows:1fr}
+.mk{touch-action:none}
+.mk.down{background:color-mix(in srgb,var(--c) 45%,var(--bg))}
+.mk.held{animation:held 1s infinite}
+@keyframes held{50%{background:color-mix(in srgb,var(--c) 65%,var(--bg))}}
+.one .mk{font-size:34px}
+.last .star{min-width:44px;font-size:20px;padding:0}
+.last .star.on,.sub .star.on{color:var(--acc);border-color:var(--acc)}
 .grid{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px;min-height:220px}
 .mk{position:relative;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 20%,var(--bg));border-radius:18px;font-size:20px;font-weight:700;line-height:1.15;padding:10px;display:flex;align-items:center;justify-content:center;text-align:center}
 .mk b{position:absolute;right:10px;bottom:8px;font-size:14px;font-weight:600;color:var(--c);font-variant-numeric:tabular-nums}
@@ -133,7 +141,13 @@ small,.mut{color:var(--mut);font-size:14px}
 .it .tm{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mut);white-space:nowrap}
 .it select{padding:6px 8px;min-height:36px}
 .it .del{min-height:36px;padding:0;background:transparent;border:0;color:var(--mut);font-size:20px}
-.it .note{grid-column:2/4;padding:8px 10px}
+.it .sub{grid-column:2/5;display:flex;gap:6px}
+.it .sub button{min-height:38px;width:44px;flex:none;padding:0}
+.it .sub .pl.on{color:var(--acc);border-color:var(--acc)}
+.it .note{flex:1;padding:8px 10px}
+.dayh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 4px}
+.dayh b{font-size:15px}
+.dayh button{min-height:38px;font-size:14px}
 .it .ttl{font-weight:600}
 .exp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .exp .wide{grid-column:1/-1}
@@ -156,7 +170,7 @@ small,.mut{color:var(--mut);font-size:14px}
 <div id="back" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <script>
 {
-const VERSION='0.2';
+const VERSION='0.3';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
@@ -173,7 +187,7 @@ try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){STORE_OK=false}
 if(!S||!S.prefs)S={prefs:{},sessions:[],activeId:null};
 const P=S.prefs;
 if(!P.types){P.dim=false;const old=(S.projects||[]).find(p=>p.id===P.projectId)||(S.projects||[])[0];P.types=(old?old.types:DEF_TYPES).map(t=>({...t}))}
-P.preroll??=10;P.dim??=false;P.beep??=false;P.logger??='';P.audio??=true;P.gainDb??=12;P.agc??=false;
+P.preroll??=10;P.dim??=false;P.beep??=false;P.logger??='';P.audio??=true;P.gainDb??=12;P.agc??=false;P.big??=false;
 S.sessions.forEach(s=>{s.audio??=[];s.audioOn??=false});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));STORE_OK=true}catch(e){STORE_OK=false}};
 save();
@@ -256,7 +270,7 @@ async function audioFiles(s){
   const out=[];
   for(const a of s.audio){const recs=await idb.list(`${s.id}|${pad(a.part)}|`);if(!recs.length)continue;
     const type=a.mime.split(';')[0]||'audio/mp4';
-    out.push(new File(recs.map(r=>r.buf),fname(s,a.ext,s.audio.length>1?'audio-part'+a.part:'audio'),{type}))}
+    const f=new File(recs.map(r=>r.buf),fname(s,a.ext,s.audio.length>1?'audio-part'+a.part:'audio'),{type});f.part=a.part;f.t0=a.t||0;out.push(f)}
   return out;
 }
 
@@ -278,7 +292,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 // ---------- feedback ----------
 let toastT,lastT;
 const toast=(txt,color,undo)=>{
-  if(VIEW==='live'&&$('#last')){const L=$('#last');$('#lastTxt').textContent=txt;$('#lastTxt').className='';L.style.setProperty('--lc',color||'var(--acc)');$('#lastUndo').hidden=!undo;L.classList.remove('old');clearTimeout(lastT);lastT=setTimeout(()=>L.classList.add('old'),6000);return}
+  if(VIEW==='live'&&$('#last')){const L=$('#last');$('#lastTxt').textContent=txt;$('#lastTxt').className='';L.style.setProperty('--lc',color||'var(--acc)');$('#lastUndo').hidden=!undo;if(!undo&&$('#lastStar'))$('#lastStar').hidden=true;L.classList.remove('old');clearTimeout(lastT);lastT=setTimeout(()=>L.classList.add('old'),6000);return}
   $('#toastTxt').textContent=txt;$('#toast').style.setProperty('--tc',color||'var(--acc)');$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,2500)};
 const flash=c=>{const f=$('#flash');f.style.transition='none';f.style.background=c;f.style.opacity=.5;requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity .45s';f.style.opacity=0}))};
 const holdable=(b,ms,fn)=>{let tm;const go=e=>{e.preventDefault();b.style.setProperty('--hold',ms+'ms');b.classList.add('holding');tm=setTimeout(()=>{b.classList.remove('holding');fn()},ms)};const end=()=>{clearTimeout(tm);b.classList.remove('holding')};b.addEventListener('pointerdown',go);['pointerup','pointerleave','pointercancel'].forEach(x=>b.addEventListener(x,end));b.addEventListener('contextmenu',e=>e.preventDefault())};
@@ -297,8 +311,12 @@ function renderHome(){
   ${a&&a.status==='live'?`<button class="go" data-act="resumelive" style="background:var(--red);color:#fff;margin-bottom:10px">Rolling: ${esc(title(a))} · back to logging</button>`:''}
   <button class="go" data-act="new">New interview</button>
   <h2>Sessions</h2>
-  <div class="list">${list.length?list.map(s=>`<button class="sess" data-act="open" data-id="${s.id}"><span><b>${esc(title(s))}</b><small>${when(s.startedAt)} · ${hms(el(s))} · ${s.marks.length} marks${s.audio.length?' · audio':''}</small></span>${s.status==='live'?'<span class="badge live">Live</span>':s.recap?'':'<span class="badge warn">Needs recap</span>'}</button>`).join(''):'<p class="mut">No sessions yet. Hit New interview when you roll.</p>'}</div>`;
+  ${list.length?'':'<p class="mut">No sessions yet. Hit New interview when you roll.</p>'}
+  ${days(list).map(([day,ss])=>`<div class="dayh"><b>${esc(day)}</b>${ss.some(x=>x.status!=='live')?`<button data-act="shareday" data-day="${esc(day)}">Share day (${ss.filter(x=>x.status!=='live').length})</button>`:''}</div>
+  <div class="list">${ss.map(s=>`<button class="sess" data-act="open" data-id="${s.id}"><span><b>${esc(title(s))}</b><small>${when(s.startedAt)} · ${hms(el(s))} · ${s.marks.length} marks${s.audio.length?' · audio':''}</small></span>${s.status==='live'?'<span class="badge live">Live</span>':s.recap?'':'<span class="badge warn">Needs recap</span>'}</button>`).join('')}</div>`).join('')}`;
 }
+const dayOf=s=>new Date(s.startedAt).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
+const days=list=>{const m=new Map();list.forEach(s=>{const d=dayOf(s);if(!m.has(d))m.set(d,[]);m.get(d).push(s)});return[...m]};
 
 // ---------- setup ----------
 function renderSetup(){
@@ -317,13 +335,16 @@ function renderSetup(){
   ${prev?'<button style="width:100%;margin-top:8px" data-act="loadq">Load questions from a previous session</button>':''}
   <div class="audiobox">
     <label class="chk"><input type="checkbox" id="su-aud" ${P.audio?'checked':''}> Record scratch audio from this phone</label>
-    <div id="audctl"></div><div id="audst"></div>
+    <div id="audctl"></div><div id="audst"></div><p class="mut" id="space" style="margin:8px 0 0"></p>
   </div>
+  <label class="chk"><input type="checkbox" id="su-big" ${P.big?'checked':''}> Run and gun: one big MARK button (sort types later)</label>
   <label class="chk"><input type="checkbox" id="su-beep" ${P.beep?'checked':''}> Beep on start and new roll</label>
   <p class="mut">Marks reach back ${P.preroll}s. Change that in Settings.</p>
   <button class="go" data-act="start">Start · we're rolling</button>`;
   renderChips();
   if(P.audio){renderAudCtl();armMic()}else audStatus('');
+  navigator.storage?.estimate?.().then(e=>{const free=(e.quota||0)-(e.usage||0);if(!e.quota||!$('#space'))return;const hrs=free/1e6/58;
+    $('#space').innerHTML=hrs>=8?`Room for ${hrs>99?'99+':Math.floor(hrs)} hours of scratch audio on this phone.`:`<span style="color:var(--acc)">Only about ${hrs<1?Math.round(hrs*60)+' minutes':hrs.toFixed(1)+' hours'} of audio space left. Export and delete old sessions to free some.</span>`}).catch(()=>{});
 }
 const renderChips=()=>{$('#chips').innerHTML=SETUP_TYPES.map((t,i)=>`<button class="chip" style="--c:${PCOL[t.color]}" data-act="chip" data-i="${i}"><span>${esc(t.name)}</span><small>${t.color}</small></button>`).join('')};
 function renderAudCtl(){
@@ -360,7 +381,8 @@ function startSession(){
   if($('#su-def').checked)P.types=SETUP_TYPES.map(t=>({...t}));
   const qs=$('#su-q').value.split('\n').map(x=>x.trim()).filter(Boolean);
   const audioOn=$('#su-aud').checked&&!!MIC;
-  const s={id:uid(),types:[...SETUP_TYPES.map(t=>({...t})),...FIXED],interviewee:$('#su-who').value.trim(),location:$('#su-loc').value.trim(),logger:$('#su-log').value.trim(),fps:$('#su-fps').value,preroll:P.preroll,beep:$('#su-beep').checked,audioOn,audio:[],questions:qs.map(t=>({text:t,at:null})),qi:-1,startedAt:Date.now(),stoppedAt:null,status:'live',rolls:[{n:1,t:0}],chapters:[],marks:[],recap:''};
+  const big=$('#su-big').checked;P.big=big;
+  const s={id:uid(),big,types:[...(big?[{id:'mark',name:'Mark',color:'White'}]:[]),...SETUP_TYPES.map(t=>({...t})),...FIXED],interviewee:$('#su-who').value.trim(),location:$('#su-loc').value.trim(),logger:$('#su-log').value.trim(),fps:$('#su-fps').value,preroll:P.preroll,beep:$('#su-beep').checked,audioOn,audio:[],questions:qs.map(t=>({text:t,at:null})),qi:-1,startedAt:Date.now(),stoppedAt:null,status:'live',rolls:[{n:1,t:0}],chapters:[],marks:[],recap:''};
   if(s.questions.length){s.qi=0;s.questions[0].at=0;s.chapters.push({t:0,title:s.questions[0].text,qi:0})}
   P.logger=s.logger;P.beep=s.beep;
   S.sessions.push(s);S.activeId=s.id;
@@ -379,11 +401,12 @@ function renderLive(){
   <div class="lv-sub" id="lvsub"></div>
   <div id="audwarn"></div>
   <div class="qbar" id="qbar"></div>
-  <div class="last" id="last"><span id="lastTxt" class="mut">Tap a pad to mark. Marks reach back ${s.preroll}s.</span><button data-act="undo" id="lastUndo" hidden>Undo</button></div>
-  <div class="grid">${s.types.slice(0,4).map(t=>`<button class="mk" data-act="mark" data-type="${t.id}" style="--c:${PCOL[t.color]||'#888'}"><span>${esc(t.name)}</span><b data-count="${t.id}"></b></button>`).join('')}</div>
+  <div class="last" id="last"><span id="lastTxt" class="mut">Tap a pad to mark. Marks reach back ${s.preroll}s.</span><button class="star" data-act="star" id="lastStar" hidden aria-label="Mark as standout">★</button><button data-act="undo" id="lastUndo" hidden>Undo</button></div>
+  <div class="grid${s.big?' one':''}">${(s.big?s.types.slice(0,1):s.types.slice(0,4)).map(t=>`<button class="mk" data-pad="${t.id}" style="--c:${PCOL[t.color]||'#888'}"><span>${esc(t.name)}</span><b data-count="${t.id}"></b></button>`).join('')}</div>
   <div class="row3"><button class="tech" data-act="mark" data-type="tech">Tech issue</button><button data-act="note">+ Note</button><button data-act="wrapcheck">Wrap check</button></div>
   <div class="row3 foot"><button data-act="roll">New roll</button><button data-act="undo">Undo last</button><button class="stop hold" id="stopBtn">Hold to stop</button></div>`;
   holdable($('#stopBtn'),900,stopSession);
+  document.querySelectorAll('.mk[data-pad]').forEach(padable);
   updateLive();
 }
 let MICSTATE='';
@@ -410,16 +433,36 @@ function tick(){
   if(!$('#lock').hidden)$('#lkclk').textContent=hms(t);
 }
 setInterval(tick,250);
-function addMark(type,note='',at){
+function addMark(type,note='',at,pre,quiet){
   const s=cur();if(!s)return;const t=at??el(s);
-  s.marks.push({id:uid(),type,t,pre:s.preroll,note,roll:rollAt(s,t).n});save();
-  const ty=typeOf(s,type);flash(PCOL[ty.color]);toast(`${ty.name} · ${hms(t)}${note?' · '+note:''}`,PCOL[ty.color],true);updateLive();
+  const m={id:uid(),type,t,pre:pre??s.preroll,note,roll:rollAt(s,t).n};if(pre!=null)m.range=true;
+  s.marks.push(m);save();
+  const ty=typeOf(s,type);if(!quiet)flash(PCOL[ty.color]);setLast(m);updateLive();
+}
+function setLast(m){
+  const s=cur();if(!s)return;const ty=typeOf(s,m.type);
+  toast(`${m.star?'★ ':''}${ty.name} · ${m.range?hms(m.t-m.pre)+'–':''}${hms(m.t)}${m.note?' · '+m.note:''}`,PCOL[ty.color],true);
+  const st=$('#lastStar');if(st){st.hidden=false;st.classList.toggle('on',!!m.star)}
+}
+// pads: quick tap = mark reaching back; press and hold = a real range from press to release
+const HOLD_MS=450;
+function padable(b){
+  let downT=null,tm=null,pid=null;const type=b.dataset.pad;
+  const begin=e=>{e.preventDefault();const s=cur();if(!s||downT!=null)return;pid=e.pointerId;try{b.setPointerCapture(pid)}catch(x){}
+    downT=el(s);const ty=typeOf(s,type);flash(PCOL[ty.color]);b.classList.add('down');
+    tm=setTimeout(()=>{b.classList.add('held');toast(`Holding ${ty.name} from ${hms(Math.max(0,downT-2))} · let go to end`,PCOL[ty.color],false);$('#lastStar').hidden=true},HOLD_MS)};
+  const end=()=>{if(downT==null)return;clearTimeout(tm);const s=cur();const held=b.classList.contains('held');b.classList.remove('down','held');
+    if(s){const up=el(s);if(held&&up-downT>=HOLD_MS/1000){const start=Math.max(0,downT-2);addMark(type,'',up,up-start,true)}else addMark(type,'',downT,undefined,true)}
+    downT=null};
+  b.addEventListener('pointerdown',begin);b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('lostpointercapture',end);
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+  b.addEventListener('click',e=>{if(e.detail===0)addMark(type)});
 }
 function undo(force){
   const s=cur();if(!s||!s.marks.length){toast('Nothing to undo');return}
   const m=s.marks[s.marks.length-1];
   if(m.note&&!force){sheet(`<h3>Remove this note?</h3><p>${esc(typeOf(s,m.type).name)} at ${hms(m.t)}:</p><div class="card">${esc(m.note)}</div><div class="row" style="margin-top:14px"><button class="ghost" data-act="close">Keep it</button><button style="border-color:var(--red);color:#ff8a8d" data-act="undoforce">Remove</button></div>`);return}
-  s.marks.pop();save();closeSheet();toast(`Removed ${typeOf(s,m.type).name} · ${hms(m.t)}`);updateLive();
+  s.marks.pop();save();closeSheet();toast(`Removed ${typeOf(s,m.type).name} · ${hms(m.t)}`);const st=$('#lastStar');if(st)st.hidden=true;updateLive();
 }
 function jumpQ(i){
   const s=cur(),q=s.questions[i];if(!q)return;const t=el(s);
@@ -481,25 +524,44 @@ function renderReview(){
   <div class="exp" id="exp"></div>
   <button style="width:100%;margin-top:8px" data-act="wrapcheck" data-id="${s.id}">Wrap check</button>
   <h2>Timeline (${s.marks.length} marks)</h2>
-  <div class="tl">${items(s).map(x=>x.k==='m'?`<div class="it" style="--c:${PCOL[typeOf(s,x.m.type).color]}"><i class="dot"></i><span class="tm">${hms(Math.max(0,x.t-x.m.pre))}–${hms(x.t)}</span><select data-mt="${x.m.id}" aria-label="Marker type">${opts(x.m.type)}</select><button class="del" data-act="delm" data-id="${x.m.id}" aria-label="Delete mark">×</button><input class="note" data-mn="${x.m.id}" value="${esc(x.m.note)}" placeholder="Add a note"></div>`
+  <div class="tl">${items(s).map(x=>x.k==='m'?`<div class="it" style="--c:${PCOL[typeOf(s,x.m.type).color]}"><i class="dot"></i><span class="tm">${hms(Math.max(0,x.t-x.m.pre))}–${hms(x.t)}</span><select data-mt="${x.m.id}" aria-label="Marker type">${opts(x.m.type)}</select><button class="del" data-act="delm" data-id="${x.m.id}" aria-label="Delete mark">×</button><div class="sub">${s.audio.length?`<button class="pl" data-act="play" data-id="${x.m.id}" aria-label="Play this moment">▶</button>`:''}<button class="star ${x.m.star?'on':''}" data-act="rstar" data-id="${x.m.id}" aria-label="Standout">★</button><input class="note" data-mn="${x.m.id}" value="${esc(x.m.note)}" placeholder="Add a note"></div></div>`
     :x.k==='c'?`<div class="it" style="--c:${PCOL.Yellow}"><i class="dot"></i><span class="tm">${hms(x.t)}</span><span class="ttl">${esc(x.c.title)}</span><button class="del" data-act="delc" data-i="${x.i}" aria-label="Delete chapter">×</button></div>`
     :`<div class="it" style="--c:${PCOL.White}"><i class="dot"></i><span class="tm">${hms(x.t)}</span><span class="ttl">${x.r.resumed?'Resumed · ':''}Roll ${x.r.n}</span><span></span></div>`).join('')||'<p class="mut">No marks in this session.</p>'}</div>
   <button class="ghost" style="width:100%;margin-top:28px;color:#ff8a8d" data-act="delsess" data-id="${s.id}">Delete session</button>`;
-  renderExport();prepAudio(s);
+  renderExport();prepAudio(s);stopPlay();
+}
+// play a mark's stretch of scratch audio in review
+const PLAYER=new Audio();PLAYER.preload='auto';let PLAY_END=0,PLAY_ID=null,PLAY_URL={};
+const stopPlay=()=>{try{PLAYER.pause()}catch(e){}PLAY_ID=null;document.querySelectorAll('.pl.on').forEach(b=>{b.classList.remove('on');b.textContent='▶'})};
+PLAYER.addEventListener('timeupdate',()=>{if(PLAY_ID&&PLAYER.currentTime>=PLAY_END)stopPlay()});
+PLAYER.addEventListener('ended',stopPlay);
+function partUrl(f){const k=REVIEW+'|'+f.part;return PLAY_URL[k]||(PLAY_URL[k]=URL.createObjectURL(f))}
+function primePlayer(s){const A=AUDIO[s.id];if(!A||!A.length)return;const u=partUrl(A[0]);if(PLAYER.src!==u){PLAYER.src=u;PLAYER.load()}}
+function playMark(b){
+  const s=sess(REVIEW),m=s.marks.find(x=>x.id===b.dataset.id),A=AUDIO[s.id];
+  if(PLAY_ID===m.id){stopPlay();return}
+  stopPlay();if(!A||!A.length){toast(A?'No audio saved for this session':'Audio still loading, try again in a second');return}
+  const a=Math.max(0,m.t-m.pre);const f=[...A].reverse().find(x=>x.t0<=a+.01)||A[0];
+  const off=Math.max(0,a-f.t0);PLAY_END=Math.max(m.t-f.t0,off+1)+1;
+  const u=partUrl(f);if(PLAYER.src!==u){PLAYER.src=u}
+  const go=()=>{try{PLAYER.currentTime=off}catch(e){}};
+  if(PLAYER.readyState>=1)go();else PLAYER.addEventListener('loadedmetadata',go,{once:true});
+  PLAYER.play().then(()=>{setTimeout(()=>{if(PLAY_ID===m.id&&Math.abs(PLAYER.currentTime-off)>3&&off>3){stopPlay();toast("Couldn't jump to that spot in this recording")}},700)}).catch(()=>{stopPlay();toast("Couldn't play the audio here")});
+  PLAY_ID=m.id;b.classList.add('on');b.textContent='■';
 }
 function renderExport(){
   const s=sess(REVIEW),b=$('#exp');if(!s||!b)return;
   const A=AUDIO[s.id],hasAud=s.audio.length>0;
   const audBtn=!hasAud?'':A==null?'<button disabled>Preparing audio…</button>':A.length?`<button data-act="share" data-x="audio">Scratch audio</button>`:'<button disabled>No audio saved</button>';
-  b.innerHTML=`<button class="all wide" data-act="share" data-x="all" ${hasAud&&A==null?'disabled':''}>Share everything${hasAud?' (log, CSV, audio)':' (log + CSV)'}</button>
+  b.innerHTML=`<button class="all wide" data-act="share" data-x="all" ${hasAud&&A==null?'disabled':''}>Share everything${hasAud?' (log, CSV, SRT, audio)':' (log, CSV, SRT)'}</button>
   <button data-act="share" data-x="txt">Readable log</button><button data-act="share" data-x="csv">CSV file</button>
-  ${audBtn}<button data-act="share" data-x="json">Backup (JSON)</button>
+  <button data-act="share" data-x="srt">SRT captions</button>${audBtn}<button data-act="share" data-x="json" class="${hasAud?'wide':''}">Backup (JSON)</button>
   <button class="wide ghost" data-act="copylog">Copy readable log</button>`;
 }
 async function prepAudio(s){
   if(!s.audio.length||AUDIO[s.id]!=null||(REC&&REC.state!=='inactive'))return;
   try{AUDIO[s.id]=await audioFiles(s)}catch(e){AUDIO[s.id]=[]}
-  if(REVIEW===s.id)renderExport();
+  if(REVIEW===s.id){renderExport();primePlayer(s)}
 }
 function csv(s){
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`,f=x=>tcf(x,s.fps);
@@ -507,7 +569,7 @@ function csv(s){
   if(s.recap)rows.push(['Recap',s.recap,f(0),f(0),f(0),'Comment','White',1,f(0),0,'',s.logger]);
   items(s).forEach(x=>{
     if(x.k==='m'){const m=x.m,ty=typeOf(s,m.type),i=Math.max(0,m.t-m.pre),r=s.rolls.find(r=>r.n===m.roll)||s.rolls[0],c=chapAt(s,m.t);
-      rows.push([ty.name,m.note,f(i),f(m.t),f(m.t-i),'Comment',ty.color,m.roll,f(Math.max(0,i-r.t)),i.toFixed(2),c?c.title:'',s.logger])}
+      rows.push([(m.star?'★ ':'')+ty.name,m.note,f(i),f(m.t),f(m.t-i),'Comment',ty.color,m.roll,f(Math.max(0,i-r.t)),i.toFixed(2),c?c.title:'',s.logger])}
     else if(x.k==='c')rows.push([(x.c.adhoc?'Topic: ':'Q: ')+x.c.title,'',f(x.t),f(x.t),f(0),'Chapter','Yellow',rollAt(s,x.t).n,f(x.t-rollAt(s,x.t).t),x.t.toFixed(2),x.c.title,s.logger]);
     else rows.push(['Roll '+x.r.n,x.r.resumed?'Session resumed':'New roll',f(x.t),f(x.t),f(0),'Comment','White',x.r.n,f(0),x.t.toFixed(2),'',s.logger]);
   });
@@ -517,7 +579,8 @@ function readable(s){
   const L=[],fus=s.marks.filter(m=>m.type==='fu').sort((a,b)=>a.t-b.t),un=s.questions.filter(q=>q.at==null);
   L.push(`${title(s).toUpperCase()}`);
   L.push([new Date(s.startedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}),`Length ${hms(el(s))}`,s.location,s.logger&&`Logged by ${s.logger}`].filter(Boolean).join(' · '));
-  L.push(`${s.marks.length} marks · ${s.rolls.length} roll${s.rolls.length>1?'s':''}${s.audio.length?' · scratch audio starts at 00:00:00':''} · times are from Start`);
+  const stars=s.marks.filter(m=>m.star);
+  L.push(`${s.marks.length} marks${stars.length?` (${stars.length} ★)`:''} · ${s.rolls.length} roll${s.rolls.length>1?'s':''}${s.audio.length?' · scratch audio starts at 00:00:00':''} · times are from Start`);
   L.push('','RECAP',s.recap||'(none yet)');
   if(fus.length){L.push('','FOLLOW-UPS');fus.forEach(m=>L.push(`${hms(m.t)}  ${m.note||'(no note)'}`))}
   if(un.length){L.push('','NOT ASKED');un.forEach(q=>L.push(`- ${q.text}`))}
@@ -525,18 +588,28 @@ function readable(s){
   items(s).forEach(x=>{
     if(x.k==='c')L.push('',`${x.c.adhoc?'TOPIC':'Q'}: ${x.c.title}  (${hms(x.t)})`);
     else if(x.k==='r')L.push('',`--- ${x.r.resumed?'RESUMED · ':''}ROLL ${x.r.n} (${hms(x.t)}) ---`);
-    else{const m=x.m;L.push(`${hms(Math.max(0,m.t-m.pre))}  ${typeOf(s,m.type).name.toUpperCase()}${m.note?'  '+m.note:''}`)}
+    else{const m=x.m;L.push(`${hms(Math.max(0,m.t-m.pre))}${m.range?'–'+hms(m.t):''}  ${m.star?'★ ':''}${typeOf(s,m.type).name.toUpperCase()}${m.note?'  '+m.note:''}`)}
   });
   L.push('','Made with Field Producer Lite');
   return L.join('\n');
+}
+function srt(s){
+  const st=x=>{const ms=Math.max(0,Math.round(x*1000));return`${pad(Math.floor(ms/3600000))}:${pad(Math.floor(ms%3600000/60000))}:${pad(Math.floor(ms%60000/1000))},${String(ms%1000).padStart(3,'0')}`};
+  const cues=[];
+  s.marks.forEach(m=>{const a=Math.max(0,m.t-m.pre);cues.push([a,Math.max(m.t,a+1),`${m.star?'★ ':''}${typeOf(s,m.type).name.toUpperCase()}${m.note?' · '+m.note:''}`])});
+  s.chapters.forEach(c=>cues.push([c.t,c.t+3,`${c.adhoc?'TOPIC':'Q'}: ${c.title}`]));
+  s.rolls.slice(1).forEach(r=>cues.push([r.t,r.t+2,`${r.resumed?'RESUMED · ':''}ROLL ${r.n}`]));
+  cues.sort((a,b)=>a[0]-b[0]);
+  return cues.map((c,i)=>`${i+1}\n${st(c[0])} --> ${st(c[1])}\n${c[2]}\n`).join('\n');
 }
 const fname=(s,ext,tag)=>`FPL_${(s.interviewee||'interview').replace(/[^\w-]+/g,'-').slice(0,40)}_${new Date(s.startedAt).toISOString().slice(0,10)}${tag?'_'+tag:''}.${ext}`;
 function filesFor(s,x){
   const txt=()=>new File([readable(s)],fname(s,'txt','log'),{type:'text/plain'});
   const csvF=()=>new File([csv(s)],fname(s,'csv','markers'),{type:'text/csv'});
   const json=()=>new File([JSON.stringify({app:'Field Producer Lite',version:VERSION,...s},null,2)],fname(s,'json','backup'),{type:'application/json'});
+  const srtF=()=>new File([srt(s)],fname(s,'srt','markers'),{type:'text/plain'});
   const aud=AUDIO[s.id]||[];
-  return x==='txt'?[txt()]:x==='csv'?[csvF()]:x==='json'?[json()]:x==='audio'?aud:[txt(),csvF(),...aud];
+  return x==='txt'?[txt()]:x==='csv'?[csvF()]:x==='srt'?[srtF()]:x==='json'?[json()]:x==='audio'?aud:[txt(),csvF(),srtF(),...aud];
 }
 function share(files){
   if(!files.length)return;
@@ -564,7 +637,7 @@ function renderSettings(){
 
 // ---------- events ----------
 const ACT={
-  home:()=>{if(VIEW==='setup')micOff();DIM=false;applyDim();renderHome();show('home')},
+  home:()=>{if(VIEW==='setup')micOff();stopPlay();DIM=false;applyDim();renderHome();show('home')},
   settings:()=>{renderSettings();show('settings')},
   new:()=>{renderSetup();show('setup')},
   resumelive:()=>{renderLive();show('live')},
@@ -578,6 +651,14 @@ const ACT={
   start:startSession,
   mark:b=>addMark(b.dataset.type),
   undo:()=>undo(false),
+  star:()=>{const s=cur();const m=s?.marks[s.marks.length-1];if(!m)return;m.star=!m.star;save();setLast(m)},
+  rstar:b=>{const s=sess(REVIEW),m=s.marks.find(x=>x.id===b.dataset.id);m.star=!m.star;save();b.classList.toggle('on',m.star)},
+  play:b=>playMark(b),
+  shareday:b=>{
+    const ss=S.sessions.filter(s=>s.status!=='live'&&dayOf(s)===b.dataset.day);
+    const need=ss.filter(s=>s.audio.length&&AUDIO[s.id]==null);
+    if(need.length){b.disabled=true;b.textContent='Preparing audio…';Promise.all(need.map(s=>audioFiles(s).then(f=>{AUDIO[s.id]=f}).catch(()=>{AUDIO[s.id]=[]}))).then(()=>{b.disabled=false;b.textContent='Ready · tap to share'});return}
+    share(ss.flatMap(s=>filesFor(s,'all')))},
   undoforce:()=>undo(true),
   note:noteSheet,
   notetype:b=>{NOTE_TYPE=b.dataset.t;document.querySelectorAll('[data-act=notetype]').forEach(x=>x.classList.toggle('on',x===b))},
