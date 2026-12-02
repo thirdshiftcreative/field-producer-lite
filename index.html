@@ -156,7 +156,7 @@ small,.mut{color:var(--mut);font-size:14px}
 <div id="back" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <script>
 {
-const VERSION='0.1';
+const VERSION='0.2';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
@@ -173,7 +173,7 @@ try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){STORE_OK=false}
 if(!S||!S.prefs)S={prefs:{},sessions:[],activeId:null};
 const P=S.prefs;
 if(!P.types){P.dim=false;const old=(S.projects||[]).find(p=>p.id===P.projectId)||(S.projects||[])[0];P.types=(old?old.types:DEF_TYPES).map(t=>({...t}))}
-P.preroll??=10;P.dim??=false;P.beep??=false;P.logger??='';P.audio??=true;
+P.preroll??=10;P.dim??=false;P.beep??=false;P.logger??='';P.audio??=true;P.gainDb??=12;P.agc??=false;
 S.sessions.forEach(s=>{s.audio??=[];s.audioOn??=false});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));STORE_OK=true}catch(e){STORE_OK=false}};
 save();
@@ -206,28 +206,42 @@ const idb=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=index
     del:async pre=>{const db=await open();return new Promise(res=>{const tx=db.transaction('chunks','readwrite');tx.objectStore('chunks').delete(range(pre));tx.oncomplete=res;tx.onerror=res})}
   }})();
 const ckey=(sid,part,seq)=>`${sid}|${pad(part)}|${String(seq).padStart(6,'0')}`;
-let MIC=null,REC=null,ACtx=null,AN=null,LEVEL=0;
+let MIC=null,REC=null,ACtx=null,AN=null,LEVEL=0,SRC=null,GN=null,LIM=null,DEST=null;
+const dbLin=db=>Math.pow(10,db/20);
+const setGain=()=>{if(GN)GN.gain.value=P.agc?1:dbLin(P.gainDb)};
 async function micOn(){
   if(MIC&&MIC.getTracks().some(t=>t.readyState==='live'))return true;
-  try{MIC=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){MIC=null;return false}
-  try{ACtx=ACtx||new (window.AudioContext||window.webkitAudioContext)();const src=ACtx.createMediaStreamSource(MIC);AN=ACtx.createAnalyser();AN.fftSize=512;src.connect(AN);ACtx.resume().catch(()=>{})}catch(e){AN=null}
+  try{MIC=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:!!P.agc}})}catch(e){MIC=null;return false}
+  try{
+    ACtx=ACtx||new (window.AudioContext||window.webkitAudioContext)();
+    SRC=ACtx.createMediaStreamSource(MIC);GN=ACtx.createGain();
+    LIM=ACtx.createDynamicsCompressor();LIM.threshold.value=-3;LIM.knee.value=0;LIM.ratio.value=20;LIM.attack.value=.002;LIM.release.value=.15;
+    AN=ACtx.createAnalyser();AN.fftSize=1024;
+    SRC.connect(GN);GN.connect(LIM);LIM.connect(AN);
+    DEST=ACtx.createMediaStreamDestination?ACtx.createMediaStreamDestination():null;if(DEST)LIM.connect(DEST);
+    setGain();ACtx.resume().catch(()=>{});
+  }catch(e){AN=null;DEST=null}
   MIC.getTracks().forEach(t=>t.addEventListener('ended',()=>{if(REC&&REC.state!=='inactive'){try{REC.stop()}catch(e){}}}));
   return true;
 }
-function micOff(){if(REC&&REC.state!=='inactive')return;MIC?.getTracks().forEach(t=>t.stop());MIC=null;AN=null}
+function micOff(){if(REC&&REC.state!=='inactive')return;try{SRC?.disconnect()}catch(e){}MIC?.getTracks().forEach(t=>t.stop());MIC=null;AN=null;SRC=null;GN=null;LIM=null;DEST=null}
 document.addEventListener('pointerdown',()=>{ACtx?.resume?.().catch(()=>{})},{passive:true});
-const buf=new Uint8Array(512);
+const buf=new Float32Array(1024);
 (function meterLoop(){
-  if(AN){AN.getByteTimeDomainData(buf);let m=0;for(let i=0;i<buf.length;i++){const v=Math.abs(buf[i]-128);if(v>m)m=v}LEVEL=LEVEL*.7+Math.min(1,m/90)*.3}else LEVEL=0;
-  document.querySelectorAll('.meter i').forEach(i=>i.style.width=Math.round(LEVEL*100)+'%');
+  // loudness meter: RMS in dBFS mapped -60..0 dB onto the bar, so taps and clicks don't fling it around
+  if(AN&&ACtx?.state==='running'){AN.getFloatTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];const db=20*Math.log10(Math.sqrt(s/buf.length)+1e-9);const v=Math.max(0,Math.min(1,(db+60)/60));LEVEL=v>LEVEL?LEVEL*.5+v*.5:LEVEL*.9+v*.1}else LEVEL=0;
+  const c=LEVEL>.95?'#e5484d':LEVEL>.8?'#f0cc3a':'#3fc35d';
+  document.querySelectorAll('.meter i').forEach(i=>{i.style.width=Math.round(LEVEL*100)+'%';i.style.background=c});
   requestAnimationFrame(meterLoop);
 })();
 const pickMime=()=>{if(!window.MediaRecorder)return null;return['audio/mp4','audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/webm'].find(m=>MediaRecorder.isTypeSupported?.(m))||''};
 function startRec(s,t){
   const mime=pickMime();if(mime===null||!MIC)return false;
-  let rec;try{rec=new MediaRecorder(MIC,mime?{mimeType:mime,audioBitsPerSecond:128000}:{})}catch(e){try{rec=new MediaRecorder(MIC)}catch(e2){return false}}
+  const boosted=!!(DEST&&ACtx&&ACtx.state==='running');const stream=boosted?DEST.stream:MIC;
+  let rec;try{rec=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:128000}:{})}catch(e){try{rec=new MediaRecorder(stream)}catch(e2){return false}}
   const m=rec.mimeType||mime||'audio/mp4';
-  const info={part:s.audio.length+1,t,mime:m,ext:m.includes('webm')?'webm':'m4a',seq:0,bytes:0,status:'rec'};
+  const info={part:s.audio.length+1,t,mime:m,ext:m.includes('webm')?'webm':'m4a',seq:0,bytes:0,status:'rec',level:P.agc?'auto':boosted?'+'+P.gainDb+' dB':'unboosted'};
+  if(!P.agc&&!boosted&&P.gainDb>0)setTimeout(()=>toast('Boost unavailable on this phone, recording at natural level',PCOL.Orange),600);
   s.audio.push(info);save();
   rec.onstart=()=>{info.t=el(s);save()};
   rec.ondataavailable=async e=>{if(!e.data||!e.data.size)return;const seq=info.seq++;try{const ab=await e.data.arrayBuffer();await idb.put({k:ckey(s.id,info.part,seq),buf:ab});info.bytes+=ab.byteLength;save()}catch(err){info.status='error';save()}};
@@ -303,18 +317,23 @@ function renderSetup(){
   ${prev?'<button style="width:100%;margin-top:8px" data-act="loadq">Load questions from a previous session</button>':''}
   <div class="audiobox">
     <label class="chk"><input type="checkbox" id="su-aud" ${P.audio?'checked':''}> Record scratch audio from this phone</label>
-    <div id="audst"></div>
+    <div id="audctl"></div><div id="audst"></div>
   </div>
   <label class="chk"><input type="checkbox" id="su-beep" ${P.beep?'checked':''}> Beep on start and new roll</label>
   <p class="mut">Marks reach back ${P.preroll}s. Change that in Settings.</p>
   <button class="go" data-act="start">Start · we're rolling</button>`;
   renderChips();
-  if(P.audio)armMic();else audStatus('');
+  if(P.audio){renderAudCtl();armMic()}else audStatus('');
 }
 const renderChips=()=>{$('#chips').innerHTML=SETUP_TYPES.map((t,i)=>`<button class="chip" style="--c:${PCOL[t.color]}" data-act="chip" data-i="${i}"><span>${esc(t.name)}</span><small>${t.color}</small></button>`).join('')};
+function renderAudCtl(){
+  const b=$('#audctl');if(!b)return;
+  b.innerHTML=`<div class="tabs"><button class="${P.agc?'':'on'}" data-act="agc" data-v="0">Manual level</button><button class="${P.agc?'on':''}" data-act="agc" data-v="1">Auto level</button></div>
+  ${P.agc?'<p class="mut" style="margin:0">iPhone sets the level. Easiest, but it rises and dips with the room.</p>':`<label for="su-gain" style="margin-top:4px">Boost <b id="gainv" style="color:var(--ink)">+${P.gainDb} dB</b></label><input id="su-gain" type="range" min="0" max="30" step="1" value="${P.gainDb}" style="padding:0;accent-color:var(--acc)">`}`;
+}
 function audStatus(kind){
   const b=$('#audst');if(!b)return;
-  b.innerHTML=kind==='on'?`<div class="meter"><i></i></div><p class="mut" style="margin:8px 0 0">Mic is on. Talk and watch the bar move. Set iPhone Auto-Lock to Never for the shoot: recording stops if the phone locks. The app's own Lock button is safe.</p>`
+  b.innerHTML=kind==='on'?`<div class="meter" style="height:12px"><i></i></div><p class="mut" style="margin:8px 0 0">Talk at interview volume: aim for the bar to sit mostly green, hitting yellow on loud moments. Red means turn it down. Set iPhone Auto-Lock to Never for the shoot: recording stops if the phone locks. The app's own Lock button is safe.</p>`
     :kind==='wait'?'<p class="mut" style="margin:8px 0 0">Turning on the mic…</p>'
     :kind==='blocked'?'<div class="warnbox">Mic blocked, so scratch audio is off. To allow it: iPhone Settings › Apps › Safari › Microphone (or tap aA in Safari › Website Settings). You can still log without audio.</div>'
     :kind==='unsupported'?'<div class="warnbox">This browser can\'t record audio. You can still log without it.</div>':'';
@@ -551,6 +570,7 @@ const ACT={
   resumelive:()=>{renderLive();show('live')},
   open:b=>{const s=sess(b.dataset.id);if(s.status==='live'){S.activeId=s.id;renderLive();show('live')}else{REVIEW=s.id;renderReview();show('review')}},
   chip:b=>chipSheet(+b.dataset.i),
+  agc:b=>{const v=b.dataset.v==='1';if(v===P.agc)return;P.agc=v;save();renderAudCtl();if(MIC){micOff();armMic()}else setGain()},
   chipcol:b=>{document.querySelectorAll('[data-act=chipcol]').forEach(x=>x.classList.toggle('on',x===b))},
   chipdone:b=>{const t=SETUP_TYPES[+b.dataset.i];t.name=$('#ch-n').value.trim()||t.name;const on=document.querySelector('[data-act=chipcol].on');if(on)t.color=on.dataset.c;closeSheet();renderChips()},
   loadq:loadQSheet,
@@ -593,6 +613,7 @@ const ACT={
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=ACT[b.dataset.act];if(f)f(b,e)});
 document.addEventListener('input',e=>{
   const t=e.target,d=t.dataset;
+  if(t.id==='su-gain'){P.gainDb=+t.value;$('#gainv').textContent='+'+P.gainDb+' dB';setGain();save()}
   if(VIEW==='review'){const s=sess(REVIEW);if(!s)return;
     if(d.f){s[d.f]=t.value;save();if(d.f==='interviewee')$('#review h1').textContent=title(s)}
     if(d.mn){const m=s.marks.find(m=>m.id===d.mn);if(m){m.note=t.value;save()}}}
@@ -603,7 +624,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
-  if(t.id==='su-aud'){if(t.checked)armMic();else{micOff();audStatus('')}}
+  if(t.id==='su-aud'){if(t.checked){renderAudCtl();armMic()}else{micOff();audStatus('');$('#audctl').innerHTML=''}}
   if(VIEW==='review'&&d.mt){const s=sess(REVIEW),m=s.marks.find(m=>m.id===d.mt);if(m){m.type=t.value;save();renderReview()}}
   if(t.id==='st-aud'){P.audio=t.checked;save()}
   if(t.id==='st-beep'){P.beep=t.checked;save()}
